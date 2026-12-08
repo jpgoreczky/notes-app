@@ -51,9 +51,9 @@ async function loadNotes() {
   listRequest = request;
   try {
     const response = await fetch(`/api/notes${listStateToSearch(listState)}`, { signal: request.signal });
-    if (response.status === 401) return refreshSession();
+    if (!response.ok) return handleApiFailure('Loading notes', { response });
     const data = await response.json();
-    if (response.ok) connectionError.textContent = '';
+    connectionError.textContent = '';
     // A page past the end (e.g. after deleting its last note): go to the last page.
     if (data.notes.length === 0 && data.page > 1) {
       return setListState({ page: Math.min(data.page - 1, data.totalPages) }, { history: 'replace' });
@@ -65,8 +65,17 @@ async function loadNotes() {
       notesHeading.focus();
     }
   } catch (error) {
-    if (error.name !== 'AbortError') showMessage('Could not load notes. Please try again.');
+    if (error.name !== 'AbortError') handleApiFailure('Loading notes', { error });
   }
+}
+
+// A 401 means the session ended: re-check it, which shows the login form. Anything
+// else (5xx, no response, a bad body) means the server is in trouble: log it and show
+// the persistent alert, leaving the user's view and draft alone.
+function handleApiFailure(action, { response, error }) {
+  if (response?.status === 401) return refreshSession();
+  console.error(response ? `${action} returned ${response.status}` : `${action} failed:`, error ?? '');
+  connectionError.textContent = "Can't reach the server. Please try again.";
 }
 
 function renderNotes({ notes, total }) {
