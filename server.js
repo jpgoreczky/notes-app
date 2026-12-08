@@ -1,13 +1,19 @@
-require('dotenv').config({ path: ['.env.local', '.env'], quiet: true });
+require('./env');
 
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
 const { pool } = require('./db');
+const { authProxy, authContext, getUser } = require('./auth');
+const { accountConfig, deleteAccount } = require('./account');
+const { parseNotesQuery, buildNotesWhere, parsePage, pageInfo, PAGE_SIZE } = require('./db/notes-query');
 
 const app = express();
 const port = process.env.PORT || 3000;
 
+app.use(authContext);
+// Neon Auth proxy: before express.json() so the raw body is streamed upstream.
+app.all('/api/auth/*path', authProxy);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -97,9 +103,55 @@ async function generateWithAI(title, body) {
 	}
 }
 
+// Notes and AI endpoints need a signed-in user; sets req.user = { id, email }.
+async function requireUser(req, res, next) {
+	try {
+		req.user = await getUser(req);
+		if (!req.user) return res.status(401).json({ error: 'Not authenticated.' });
+		next();
+	} catch (error) {
+		next(error);
+	}
+}
+app.use(['/api/notes', '/api/tags', '/api/summarize', '/api/account'], requireUser);
+
+// US-005b: body { email } must match the signed-in account.
+app.post('/api/account/delete', async (req, res) => {
+	const result = await deleteAccount({ user: req.user, confirmEmail: req.body?.email, pool, config: accountConfig() });
+	if (result.status !== 204) return res.status(result.status).json({ error: result.error });
+	// The sessions are gone upstream; also drop this browser's now-stale auth cookies.
+	for (const name of Object.keys(parseCookieNames(req.headers.cookie))) {
+		if (name.includes('neon-auth')) res.clearCookie(name, { path: '/', secure: true, httpOnly: true, sameSite: 'lax' });
+	}
+	res.status(204).end();
+});
+
+function parseCookieNames(header = '') {
+	return Object.fromEntries(header.split(';').map((part) => [part.split('=')[0].trim(), true]).filter(([name]) => name));
+}
+
+// Optional ?q= (title, body or tag contains, case-insensitive), ?tag= (exact) and
+// ?page= (10 per page). Returns { notes, page, pageSize, total, totalPages }.
 app.get('/api/notes', async (req, res) => {
-	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes ORDER BY updated_at DESC`);
-	res.json(rows.map(toNote));
+	const { where, params } = buildNotesWhere(req.user.id, parseNotesQuery(req.query));
+	const page = parsePage(req.query.page);
+	const [list, count] = await Promise.all([
+		pool.query(
+			`SELECT ${noteColumns} FROM notes WHERE ${where} ORDER BY updated_at DESC, id
+			 LIMIT ${PAGE_SIZE} OFFSET $${params.length + 1}`,
+			[...params, (page - 1) * PAGE_SIZE]
+		),
+		pool.query(`SELECT count(*)::int AS total FROM notes WHERE ${where}`, params)
+	]);
+	res.json({ notes: list.rows.map(toNote), ...pageInfo(page, count.rows[0].total) });
+});
+
+app.get('/api/tags', async (req, res) => {
+	const { rows } = await pool.query(
+		'SELECT DISTINCT tag FROM notes, unnest(tags) AS tag WHERE user_id = $1 ORDER BY tag',
+		[req.user.id]
+	);
+	res.json(rows.map((row) => row.tag));
 });
 
 app.post('/api/notes', async (req, res) => {
@@ -109,9 +161,9 @@ app.post('/api/notes', async (req, res) => {
 
 	const generated = await generateWithAI(title, body);
 	const { rows } = await pool.query(
-		`INSERT INTO notes (id, title, body, tags, summary, ai_generated)
-		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${noteColumns}`,
-		[crypto.randomUUID(), title, body, generated.tags, generated.summary, generated.aiGenerated]
+		`INSERT INTO notes (id, title, body, tags, summary, ai_generated, user_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${noteColumns}`,
+		[crypto.randomUUID(), title, body, generated.tags, generated.summary, generated.aiGenerated, req.user.id]
 	);
 	res.status(201).json(toNote(rows[0]));
 });
@@ -122,14 +174,15 @@ app.put('/api/notes/:id', async (req, res) => {
 	const body = String(req.body.body || '').trim();
 	if (!title || !body) return res.status(400).json({ error: 'Title and body are required.' });
 
-	const existing = await pool.query('SELECT 1 FROM notes WHERE id = $1', [req.params.id]);
+	// A note owned by someone else is reported as missing, so its existence isn't revealed.
+	const existing = await pool.query('SELECT 1 FROM notes WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
 	if (existing.rowCount === 0) return res.status(404).json({ error: 'Note not found.' });
 
 	const generated = await generateWithAI(title, body);
 	const { rows } = await pool.query(
 		`UPDATE notes SET title = $2, body = $3, tags = $4, summary = $5, ai_generated = $6, updated_at = now()
-		 WHERE id = $1 RETURNING ${noteColumns}`,
-		[req.params.id, title, body, generated.tags, generated.summary, generated.aiGenerated]
+		 WHERE id = $1 AND user_id = $7 RETURNING ${noteColumns}`,
+		[req.params.id, title, body, generated.tags, generated.summary, generated.aiGenerated, req.user.id]
 	);
 	if (rows.length === 0) return res.status(404).json({ error: 'Note not found.' });
 	res.json(toNote(rows[0]));
@@ -137,9 +190,17 @@ app.put('/api/notes/:id', async (req, res) => {
 
 app.delete('/api/notes/:id', async (req, res) => {
 	if (!isUuid(req.params.id)) return res.status(404).json({ error: 'Note not found.' });
-	const { rowCount } = await pool.query('DELETE FROM notes WHERE id = $1', [req.params.id]);
+	const { rowCount } = await pool.query('DELETE FROM notes WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
 	if (rowCount === 0) return res.status(404).json({ error: 'Note not found.' });
 	res.status(204).end();
+});
+
+app.get('/api/session', async (req, res, next) => {
+	try {
+		res.json({ user: await getUser(req) });
+	} catch (error) {
+		next(error);
+	}
 });
 
 app.get('/api/health', async (req, res) => {

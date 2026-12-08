@@ -7,37 +7,168 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main class="page">
-    <header>
-      <p class="small-title">MY LITTLE NOTEBOOK</p>
-      <h1>Notes</h1>
-      <p class="intro">A simple place for thoughts, reminders, and ideas.</p>
-    </header>
-
-    <section class="editor">
-      <h2 id="form-title">Write a note</h2>
-      <form id="note-form">
-        <input type="hidden" id="note-id">
-        <label for="title">Title</label>
-        <input id="title" type="text" placeholder="Give your note a title" required>
-        <label for="body">Note</label>
-        <textarea id="body" rows="9" placeholder="Start writing here..." required></textarea>
-        <div class="form-buttons">
-          <button type="submit" class="save-button">Save note</button>
-          <button type="button" id="cancel-button" class="text-button hidden">Cancel edit</button>
-        </div>
-      </form>
-      <p id="message" class="message"></p>
-    </section>
-
-    <section class="notes-section">
-      <div class="notes-heading">
-        <h2>Saved notes</h2>
-        <span id="note-count"></span>
+  <div class="page">
+    <header class="site-header">
+      <div>
+        <p class="small-title">MY LITTLE NOTEBOOK</p>
+        <h1>Notes</h1>
+        <p class="intro">A simple place for thoughts, reminders, and ideas.</p>
       </div>
-      <div id="notes-list" class="notes-list"></div>
-    </section>
-  </main>
-  <script src="/app.js"></script>
+      <div id="account" class="account" hidden>
+        <span id="account-email" class="account-email"></span>
+        <button type="button" id="sign-out">Log out</button>
+        <button type="button" id="delete-account">Delete account</button>
+      </div>
+    </header>
+    <p id="connection-error" class="message" role="alert"></p>
+
+    <!-- Shown while signed out. Only one form is visible at a time. -->
+    <main id="auth-view" class="auth" hidden>
+      <form id="sign-in-form" class="auth-form" aria-labelledby="sign-in-title" method="post">
+        <h2 id="sign-in-title">Log in</h2>
+        <label for="sign-in-email">Email</label>
+        <input id="sign-in-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required>
+        <label for="sign-in-password">Password</label>
+        <div class="password-field">
+          <input id="sign-in-password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required>
+          <button type="button" class="show-password" aria-pressed="false" aria-controls="sign-in-password">Show password</button>
+        </div>
+        <p class="form-error" role="alert"></p>
+        <p class="form-status" role="status"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Log in</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="forgot">Forgot password?</button></p>
+        <p class="auth-switch">No account yet? <button type="button" class="text-button" data-view="sign-up">Sign up</button></p>
+      </form>
+
+      <form id="sign-up-form" class="auth-form" aria-labelledby="sign-up-title" method="post" hidden>
+        <h2 id="sign-up-title">Create an account</h2>
+        <label for="sign-up-email">Email</label>
+        <input id="sign-up-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required>
+        <label for="sign-up-password">Password</label>
+        <p id="sign-up-password-hint" class="field-hint">At least 8 characters</p>
+        <div class="password-field">
+          <input id="sign-up-password" name="password" type="password" autocomplete="new-password" minlength="8" enterkeyhint="done" aria-describedby="sign-up-password-hint" required>
+          <button type="button" class="show-password" aria-pressed="false" aria-controls="sign-up-password">Show password</button>
+        </div>
+        <p class="form-error" role="alert"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Create account</button>
+        </div>
+        <p class="auth-switch">Already have an account? <button type="button" class="text-button" data-view="sign-in">Log in</button></p>
+      </form>
+
+      <form id="verify-form" class="auth-form" aria-labelledby="verify-title" method="post" hidden>
+        <h2 id="verify-title">Verify your email</h2>
+        <label for="verify-code">Verification code</label>
+        <p id="verify-hint" class="field-hint"></p>
+        <input id="verify-code" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" enterkeyhint="done" aria-describedby="verify-hint" required>
+        <p class="form-error" role="alert"></p>
+        <p class="form-status" role="status"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Verify</button>
+          <button type="button" id="resend-code">Resend code</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
+      </form>
+
+      <form id="forgot-form" class="auth-form" aria-labelledby="forgot-title" method="post" hidden>
+        <h2 id="forgot-title">Reset your password</h2>
+        <label for="forgot-email">Email</label>
+        <input id="forgot-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="send" required>
+        <p class="form-error" role="alert"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Send reset code</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
+      </form>
+
+      <form id="reset-form" class="auth-form" aria-labelledby="reset-title" method="post" hidden>
+        <h2 id="reset-title">Set a new password</h2>
+        <p class="form-status" role="status"></p>
+        <!-- Hidden username helps password managers update the right saved login. -->
+        <input id="reset-username" name="username" type="email" autocomplete="username" hidden>
+        <label for="reset-code">Reset code</label>
+        <p id="reset-code-hint" class="field-hint">Enter the 6-digit code from the email.</p>
+        <input id="reset-code" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" enterkeyhint="next" aria-describedby="reset-code-hint" required>
+        <label for="reset-password">New password</label>
+        <p id="reset-password-hint" class="field-hint">At least 8 characters</p>
+        <div class="password-field">
+          <input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="8" enterkeyhint="done" aria-describedby="reset-password-hint" required>
+          <button type="button" class="show-password" aria-pressed="false" aria-controls="reset-password">Show password</button>
+        </div>
+        <p class="form-error" role="alert"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Reset password</button>
+          <button type="button" id="resend-reset-code">Send a new code</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
+      </form>
+    </main>
+
+    <!-- Shown while signed in. -->
+    <main id="app-view" hidden>
+      <section class="editor">
+        <h2 id="form-title">Write a note</h2>
+        <form id="note-form">
+          <input type="hidden" id="note-id">
+          <label for="title">Title</label>
+          <input id="title" type="text" placeholder="Give your note a title" required>
+          <label for="body">Note</label>
+          <textarea id="body" rows="9" placeholder="Start writing here..." required></textarea>
+          <div class="form-buttons">
+            <button type="submit" class="save-button">Save note</button>
+            <button type="button" id="cancel-button" class="text-button hidden">Cancel edit</button>
+          </div>
+        </form>
+        <p id="message" class="message"></p>
+      </section>
+
+      <section class="notes-section">
+        <div class="notes-heading">
+          <h2 id="notes-heading" tabindex="-1">Saved notes</h2>
+          <span id="note-count"></span>
+        </div>
+        <!-- GET form whose q/tag names match the URL state; JS handles submit and live results. -->
+        <search class="notes-tools">
+          <form id="search-form" method="get" action="/">
+            <div class="search-field">
+              <label for="search-q" class="visually-hidden">Search notes</label>
+              <input id="search-q" name="q" type="search" placeholder="Search notes…" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+            </div>
+            <div class="tag-field">
+              <label for="search-tag" class="visually-hidden">Tag</label>
+              <select id="search-tag" name="tag">
+                <option value="">All tags</option>
+              </select>
+            </div>
+            <button type="submit">Search</button>
+          </form>
+        </search>
+        <p id="results-status" class="visually-hidden" role="status"></p>
+        <div id="notes-list" class="notes-list"></div>
+        <!-- Real hrefs, so new-tab clicks and copied links work; plain clicks load the page in place. -->
+        <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
+          <ul></ul>
+        </nav>
+      </section>
+    </main>
+  </div>
+  <!-- Native modal: browser provides focus trap, Esc, inert page and focus return. -->
+  <dialog id="delete-account-dialog" aria-labelledby="delete-account-title" aria-describedby="delete-account-desc">
+    <h1 id="delete-account-title">Delete your account?</h1>
+    <p id="delete-account-desc">This permanently deletes your account and all of your notes, and signs you out everywhere. It can't be undone.</p>
+    <form id="delete-account-form" method="post">
+      <label for="delete-account-email">Type your email to confirm</label>
+      <input id="delete-account-email" name="email" type="email" autocomplete="off" spellcheck="false" required>
+      <p class="form-error" role="alert"></p>
+      <div class="form-buttons">
+        <button type="button" id="delete-account-cancel" autofocus>Cancel</button>
+        <button type="submit" class="danger-button">Delete account</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

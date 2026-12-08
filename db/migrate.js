@@ -1,11 +1,36 @@
-// Applies db/schema.sql and imports data/notes.json once (if the table is empty).
+// Applies db/schema.sql, then gives notes without an owner to the earliest verified
+// account (if there is none yet, it changes nothing).
 // Uses the direct (unpooled) connection, as recommended for schema changes.
-require('dotenv').config({ path: ['.env.local', '.env'], quiet: true });
+// Run against the test branch with: ENV_FILE=.env.test npm run migrate
+require('../env');
 
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
 const { withVerifyFull } = require('./connection');
+
+// Notes created before accounts existed (user_id IS NULL) go to the earliest-created
+// verified user. With no verified user yet, nothing changes and user_id stays nullable;
+// run the migration again after creating the first account.
+async function assignOrphanNotes(client) {
+	const { rows } = await client.query(
+		`SELECT id::text AS id FROM neon_auth."user" WHERE "emailVerified" ORDER BY "createdAt" ASC LIMIT 1`
+	);
+	const ownerId = rows[0]?.id ?? null;
+	if (!ownerId) return { assigned: 0, ownerId: null, required: false };
+
+	const { rowCount } = await client.query('UPDATE notes SET user_id = $1 WHERE user_id IS NULL', [ownerId]);
+	const { rows: left } = await client.query('SELECT count(*)::int AS count FROM notes WHERE user_id IS NULL');
+	if (left[0].count > 0) return { assigned: rowCount, ownerId, required: false };
+
+	await client.query('ALTER TABLE notes ALTER COLUMN user_id SET NOT NULL');
+	return { assigned: rowCount, ownerId, required: true };
+}
+
+async function applyMigrations(client) {
+	await client.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+	return assignOrphanNotes(client);
+}
 
 async function main() {
 	const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
@@ -14,33 +39,21 @@ async function main() {
 	const client = new Client({ connectionString: withVerifyFull(connectionString) });
 	await client.connect();
 	try {
-		await client.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+		const result = await applyMigrations(client);
 		console.log('Schema applied.');
-
-		const { rows } = await client.query('SELECT count(*)::int AS count FROM notes');
-		const seedFile = path.join(__dirname, '..', 'data', 'notes.json');
-		if (rows[0].count === 0 && fs.existsSync(seedFile)) {
-			const notes = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
-			await client.query('BEGIN');
-			for (const note of notes) {
-				await client.query(
-					`INSERT INTO notes (id, title, body, tags, summary, ai_generated, created_at, updated_at)
-					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING`,
-					[note.id, note.title, note.body, note.tags || ['general'], note.summary || '',
-						Boolean(note.aiGenerated), note.createdAt, note.updatedAt]
-				);
-			}
-			await client.query('COMMIT');
-			console.log(`Imported ${notes.length} notes from data/notes.json.`);
-		} else {
-			console.log(`Notes table has ${rows[0].count} rows; skipping import.`);
-		}
+		if (!result.ownerId) console.log('No verified user yet: existing notes keep no owner. Run this again after creating the first account.');
+		else console.log(`Assigned ${result.assigned} note(s) to user ${result.ownerId}.${result.required ? ' user_id is now required.' : ''}`);
 	} finally {
 		await client.end();
 	}
 }
 
-main().catch((error) => {
-	console.error('Migration failed:', error.message);
-	process.exit(1);
-});
+// Only run when launched as a script, never when imported (e.g. by tests).
+if (require.main === module) {
+	main().catch((error) => {
+		console.error('Migration failed:', error.message);
+		process.exit(1);
+	});
+}
+
+module.exports = { applyMigrations, assignOrphanNotes };

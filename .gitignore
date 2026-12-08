@@ -7,3 +7,6 @@ node_modules/
 .vscode
 .neon
 .env.local
+test-results/
+playwright-report/
+.env.test
