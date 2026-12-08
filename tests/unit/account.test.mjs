@@ -122,9 +122,51 @@ test('when the Neon API fails and ROLLBACK also fails, the client is destroyed a
 	assert.equal(db.released[0]?.message, 'connection lost');
 });
 
-test('deleteAuthUser treats a Neon 404 (user already gone) as success', async () => {
-	const fetchFn = async () => new Response('{"message":"not found"}', { status: 404 });
-	await deleteAuthUser('user-9', { ...config, fetchFn });
+// Bodies the real Neon API returned for a DELETE auth user 404.
+const wrongProject404 = '{"request_id":"x","code":"","message":"project not found"}';
+const missingUser404 = '{"request_id":"x","code":"","message":"request failed"}';
+const neonFetch = (status, body) => async () => new Response(body, { status });
+const realDeleteUser = (fetchFn) => (id) => deleteAuthUser(id, { ...config, fetchFn });
+
+test('deleteAuthUser rejects a wrong-project 404 with the status and body, without the key', async () => {
+	await assert.rejects(deleteAuthUser('user-9', { ...config, fetchFn: neonFetch(404, wrongProject404) }), (error) => {
+		assert.match(error.message, /404/);
+		assert.match(error.message, /project not found/);
+		assert.doesNotMatch(error.message, /key-123/);
+		return true;
+	});
+});
+
+test('deleteAccount returns 502 and rolls back when the Neon API answers a wrong-project 404', async () => {
+	const db = fakeDb();
+	const lines = [];
+	const original = console.error;
+	console.error = (...args) => lines.push(args.join(' '));
+	let result;
+	try {
+		result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: realDeleteUser(neonFetch(404, wrongProject404)) });
+	} finally {
+		console.error = original;
+	}
+	assert.deepEqual(result, { status: 502, error: 'Could not delete your account. Please try again.' });
+	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'ROLLBACK']);
+	assert.deepEqual(db.poolQueries, []);
+	assert.ok(lines.some((line) => /user-9/.test(line) && /404/.test(line) && /project not found/.test(line)), lines.join('\n'));
+});
+
+test('a missing-user 404 is not treated as already deleted: 502 and rollback', async () => {
+	const db = fakeDb();
+	const original = console.error;
+	console.error = () => {};
+	let result;
+	try {
+		result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: realDeleteUser(neonFetch(404, missingUser404)) });
+	} finally {
+		console.error = original;
+	}
+	assert.deepEqual(result, { status: 502, error: 'Could not delete your account. Please try again.' });
+	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'ROLLBACK']);
+	assert.deepEqual(db.poolQueries, []);
 });
 
 // Every failure path must log the user id, so leftover data can be traced.

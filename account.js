@@ -15,8 +15,10 @@ async function deleteAuthUser(userId, { apiKey, projectId, branchId, fetchFn = f
 		headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
 		signal: AbortSignal.timeout(10_000)
 	});
-	// 404: the user is already gone (e.g. an earlier attempt timed out after Neon deleted it).
-	if (!response.ok && response.status !== 404) throw new Error(`Neon API returned ${response.status} deleting auth user`);
+	if (!response.ok) {
+		const body = await response.text().catch(() => '');
+		throw new Error(`Neon API returned ${response.status} deleting auth user: ${body.slice(0, 500)}`);
+	}
 }
 
 // Deletes the user's notes and their Neon Auth user. If the Neon API call fails, the
