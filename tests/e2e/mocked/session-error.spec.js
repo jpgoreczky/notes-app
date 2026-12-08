@@ -24,6 +24,10 @@ test('a 500 from /api/session keeps the editor and does not show the login form'
 	await expect(page.locator('#app-view')).toBeVisible();
 	await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Draft title');
 	await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Unsaved draft');
+
+	notesStatus = 200;
+	await page.locator('#search-form input[name="q"]').press('Enter');
+	await expect(page.getByRole('alert').filter({ hasText: "Can't reach the server" })).toBeHidden();
 });
 
 test('a 500 from /api/session on first load shows an error, not the login form', async ({ page, consoleErrors }) => {

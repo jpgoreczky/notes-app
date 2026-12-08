@@ -53,6 +53,7 @@ async function loadNotes() {
     const response = await fetch(`/api/notes${listStateToSearch(listState)}`, { signal: request.signal });
     if (response.status === 401) return refreshSession();
     const data = await response.json();
+    if (response.ok) connectionError.textContent = '';
     // A page past the end (e.g. after deleting its last note): go to the last page.
     if (data.notes.length === 0 && data.page > 1) {
       return setListState({ page: Math.min(data.page - 1, data.totalPages) }, { history: 'replace' });
