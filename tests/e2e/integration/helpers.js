@@ -9,7 +9,8 @@ const env = dotenv.parse(fs.readFileSync(path.join(__dirname, '../../../.env.tes
 // Safety guard: never run these helpers against any branch but "test".
 if (env.NEON_BRANCH !== 'test') throw new Error(`.env.test must point at the "test" branch, got "${env.NEON_BRANCH}"`);
 
-const pool = new Pool({ connectionString: env.DATABASE_URL, max: 2 });
+// allowExitOnIdle: shared by every spec in the worker, so no spec ends it.
+const pool = new Pool({ connectionString: env.DATABASE_URL, max: 2, allowExitOnIdle: true });
 
 const PASSWORD = 'e2e-password-123';
 const uniqueEmail = (label = 'user') => `e2e+${label}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}@example.com`;
@@ -35,16 +36,27 @@ async function markVerified(email) {
 	await pool.query('UPDATE neon_auth."user" SET "emailVerified" = true WHERE email = $1', [email.toLowerCase()]);
 }
 
+// Neon Auth rate-limits sign-up and sign-in per client IP, and every test request
+// comes from the same server. Wait out a 429 (X-Retry-After seconds) and try again.
+async function postWithRetry(request, url, data, attempts = 6) {
+	for (let attempt = 1; ; attempt++) {
+		const response = await request.post(url, { data });
+		if (response.status() !== 429 || attempt === attempts) return response;
+		const seconds = Number(response.headers()['x-retry-after'] || response.headers()['retry-after']) || 2;
+		await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 15) * 1000));
+	}
+}
+
 // Signs up through the app's auth proxy, verifies the email in the database,
 // then signs in so `request` carries the session cookie.
 async function createSignedInUser(request, label) {
 	const email = uniqueEmail(label);
-	const signUp = await request.post('/api/auth/sign-up/email', { data: { email, password: PASSWORD, name: email } });
+	const signUp = await postWithRetry(request, '/api/auth/sign-up/email', { email, password: PASSWORD, name: email });
 	if (!signUp.ok()) throw new Error(`sign-up failed: ${signUp.status()} ${await signUp.text()}`);
 	await markVerified(email);
-	const signIn = await request.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } });
+	const signIn = await postWithRetry(request, '/api/auth/sign-in/email', { email, password: PASSWORD });
 	if (!signIn.ok()) throw new Error(`sign-in failed: ${signIn.status()} ${await signIn.text()}`);
 	return { email, password: PASSWORD, ...(await findUser(email)) };
 }
 
-module.exports = { env, pool, PASSWORD, uniqueEmail, setOtp, findUser, markVerified, createSignedInUser };
+module.exports = { env, pool, PASSWORD, uniqueEmail, setOtp, findUser, markVerified, createSignedInUser, postWithRetry };

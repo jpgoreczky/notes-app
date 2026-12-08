@@ -1,8 +1,6 @@
 // US-001: the server can verify a Neon Auth session and get the current user's id.
 const { test, expect } = require('../fixtures');
-const { PASSWORD, uniqueEmail, setOtp, findUser, createSignedInUser, pool } = require('./helpers');
-
-test.afterAll(() => pool.end());
+const { PASSWORD, uniqueEmail, setOtp, findUser, createSignedInUser, postWithRetry } = require('./helpers');
 
 test('GET /api/session returns user null when signed out', async ({ request }) => {
 	const response = await request.get('/api/session');
@@ -12,7 +10,7 @@ test('GET /api/session returns user null when signed out', async ({ request }) =
 
 test('sign-up, email code verification, and session through the app proxy', async ({ request }) => {
 	const email = uniqueEmail('verify');
-	const signUp = await request.post('/api/auth/sign-up/email', { data: { email, password: PASSWORD, name: email } });
+	const signUp = await postWithRetry(request, '/api/auth/sign-up/email', { email, password: PASSWORD, name: email });
 	expect(signUp.status()).toBe(200);
 	expect((await request.get('/api/session').then((r) => r.json())).user).toBeNull();
 
@@ -41,6 +39,6 @@ test('signing out through the proxy ends the server session', async ({ request }
 test('wrong password is rejected by the proxy', async ({ request }) => {
 	const user = await createSignedInUser(request, 'wrongpw');
 	await request.post('/api/auth/sign-out', { data: {} });
-	const response = await request.post('/api/auth/sign-in/email', { data: { email: user.email, password: 'not-the-password' } });
+	const response = await postWithRetry(request, '/api/auth/sign-in/email', { email: user.email, password: 'not-the-password' });
 	expect(response.status()).toBe(401);
 });

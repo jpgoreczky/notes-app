@@ -101,8 +101,20 @@ async function generateWithAI(title, body) {
 	}
 }
 
+// Notes and AI endpoints need a signed-in user; sets req.user = { id, email }.
+async function requireUser(req, res, next) {
+	try {
+		req.user = await getUser(req);
+		if (!req.user) return res.status(401).json({ error: 'Not authenticated.' });
+		next();
+	} catch (error) {
+		next(error);
+	}
+}
+app.use(['/api/notes', '/api/summarize'], requireUser);
+
 app.get('/api/notes', async (req, res) => {
-	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes ORDER BY updated_at DESC`);
+	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes WHERE user_id = $1 ORDER BY updated_at DESC`, [req.user.id]);
 	res.json(rows.map(toNote));
 });
 
@@ -113,9 +125,9 @@ app.post('/api/notes', async (req, res) => {
 
 	const generated = await generateWithAI(title, body);
 	const { rows } = await pool.query(
-		`INSERT INTO notes (id, title, body, tags, summary, ai_generated)
-		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${noteColumns}`,
-		[crypto.randomUUID(), title, body, generated.tags, generated.summary, generated.aiGenerated]
+		`INSERT INTO notes (id, title, body, tags, summary, ai_generated, user_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${noteColumns}`,
+		[crypto.randomUUID(), title, body, generated.tags, generated.summary, generated.aiGenerated, req.user.id]
 	);
 	res.status(201).json(toNote(rows[0]));
 });
@@ -126,14 +138,15 @@ app.put('/api/notes/:id', async (req, res) => {
 	const body = String(req.body.body || '').trim();
 	if (!title || !body) return res.status(400).json({ error: 'Title and body are required.' });
 
-	const existing = await pool.query('SELECT 1 FROM notes WHERE id = $1', [req.params.id]);
+	// A note owned by someone else is reported as missing, so its existence isn't revealed.
+	const existing = await pool.query('SELECT 1 FROM notes WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
 	if (existing.rowCount === 0) return res.status(404).json({ error: 'Note not found.' });
 
 	const generated = await generateWithAI(title, body);
 	const { rows } = await pool.query(
 		`UPDATE notes SET title = $2, body = $3, tags = $4, summary = $5, ai_generated = $6, updated_at = now()
-		 WHERE id = $1 RETURNING ${noteColumns}`,
-		[req.params.id, title, body, generated.tags, generated.summary, generated.aiGenerated]
+		 WHERE id = $1 AND user_id = $7 RETURNING ${noteColumns}`,
+		[req.params.id, title, body, generated.tags, generated.summary, generated.aiGenerated, req.user.id]
 	);
 	if (rows.length === 0) return res.status(404).json({ error: 'Note not found.' });
 	res.json(toNote(rows[0]));
@@ -141,7 +154,7 @@ app.put('/api/notes/:id', async (req, res) => {
 
 app.delete('/api/notes/:id', async (req, res) => {
 	if (!isUuid(req.params.id)) return res.status(404).json({ error: 'Note not found.' });
-	const { rowCount } = await pool.query('DELETE FROM notes WHERE id = $1', [req.params.id]);
+	const { rowCount } = await pool.query('DELETE FROM notes WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
 	if (rowCount === 0) return res.status(404).json({ error: 'Note not found.' });
 	res.status(204).end();
 });
