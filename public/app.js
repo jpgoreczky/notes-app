@@ -1,6 +1,6 @@
-import { createNoteElement, createEmptyState, createNoMatches, createTagOption } from './notes-view.js';
+import { createNoteElement, createEmptyState, createNoMatches, createTagOption, createPageItem, createPageGap } from './notes-view.js';
 import { initAuth, showAuthView, hideAuthView } from './auth-ui.js';
-import { readListState, listStateToSearch } from './list-state.js';
+import { readListState, listStateToSearch, pageItems } from './list-state.js';
 
 const form = document.querySelector('#note-form');
 const titleInput = document.querySelector('#title');
@@ -14,6 +14,8 @@ const searchForm = document.querySelector('#search-form');
 const searchInput = searchForm.elements.q;
 const tagSelect = searchForm.elements.tag;
 const resultsStatus = document.querySelector('#results-status');
+const pagination = document.querySelector('#pagination');
+const notesHeading = document.querySelector('#notes-heading');
 
 const SEARCH_DELAY_MS = 300;
 
@@ -21,6 +23,7 @@ let notesById = new Map();
 let listState = readListState(location.search);
 let listRequest = null;
 let searchTimer;
+let focusListAfterLoad = false;
 
 const plural = (count) => `${count} note${count === 1 ? '' : 's'}`;
 const isFiltered = () => Boolean(listState.q || listState.tag);
@@ -48,7 +51,17 @@ async function loadNotes() {
   try {
     const response = await fetch(`/api/notes${listStateToSearch(listState)}`, { signal: request.signal });
     if (response.status === 401) return refreshSession();
-    renderNotes(await response.json());
+    const data = await response.json();
+    // A page past the end (e.g. after deleting its last note): go to the last page.
+    if (data.notes.length === 0 && data.page > 1) {
+      return setListState({ page: Math.min(data.page - 1, data.totalPages) }, { history: 'replace' });
+    }
+    renderNotes(data);
+    renderPagination(data);
+    if (focusListAfterLoad) {
+      focusListAfterLoad = false;
+      notesHeading.focus();
+    }
   } catch (error) {
     if (error.name !== 'AbortError') showMessage('Could not load notes. Please try again.');
   }
@@ -61,6 +74,31 @@ function renderNotes({ notes, total }) {
   notesList.replaceChildren(...(notes.length ? notes.map(createNoteElement) : [empty]));
   resultsStatus.textContent = isFiltered() ? `${plural(total)} found` : '';
 }
+
+const pageHref = (page) => `${location.pathname}${listStateToSearch({ ...listState, page })}`;
+
+function renderPagination({ page, totalPages }) {
+  pagination.hidden = totalPages <= 1;
+  if (pagination.hidden) return pagination.firstElementChild.replaceChildren();
+  pagination.firstElementChild.replaceChildren(
+    createPageItem({ text: 'Prev', label: 'Previous page', page: page - 1, href: page > 1 && pageHref(page - 1) }),
+    ...pageItems(page, totalPages).map((item) => item === '…'
+      ? createPageGap()
+      : createPageItem({ text: String(item), label: `Page ${item}`, page: item, href: pageHref(item), current: item === page })),
+    createPageItem({ text: 'Next', label: 'Next page', page: page + 1, href: page < totalPages && pageHref(page + 1) })
+  );
+}
+
+pagination.addEventListener('click', (event) => {
+  const link = event.target.closest('a.page-link');
+  if (!link) return;
+  if (!link.dataset.page) return event.preventDefault();
+  // Let the browser handle new-tab / new-window clicks.
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  focusListAfterLoad = true;
+  setListState({ page: Number(link.dataset.page) });
+});
 
 async function loadTags() {
   const response = await fetch('/api/tags');
@@ -147,7 +185,9 @@ form.addEventListener('submit', async (event) => {
   if (!response.ok) return showMessage(result.error);
   showMessage(`Saved! Tags: ${result.tags.join(', ')}`);
   resetForm();
-  loadNotes();
+  // A new note is newest, so show page 1 where it appears.
+  if (!id && listState.page !== 1) setListState({ page: 1 });
+  else loadNotes();
   loadTags();
 });
 

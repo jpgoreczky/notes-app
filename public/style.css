@@ -319,3 +319,49 @@ input:user-invalid {
   font: inherit;
   background: #fff;
 }
+
+/* Pagination */
+.pagination ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 20px 0;
+  list-style: none;
+}
+
+.page-link {
+  display: inline-block;
+  min-width: 2.5em;
+  padding: 6px 10px;
+  border: 1px solid #aaa;
+  color: #222;
+  text-align: center;
+  text-decoration: none;
+}
+
+.page-link[href]:hover {
+  background: #eee;
+}
+
+/* Current page: bold, thick dark border and underline, not color alone. */
+.page-link[aria-current="page"] {
+  font-weight: 700;
+  border: 2px solid #222;
+  text-decoration: underline;
+}
+
+.page-link[aria-disabled="true"] {
+  color: #767676;
+  border-style: dashed;
+  cursor: default;
+}
+
+.page-gap {
+  padding: 6px 4px;
+  color: #555;
+}
+
+#notes-heading:focus-visible {
+  outline-offset: 4px;
+}

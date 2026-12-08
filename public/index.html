@@ -125,7 +125,7 @@
 
       <section class="notes-section">
         <div class="notes-heading">
-          <h2>Saved notes</h2>
+          <h2 id="notes-heading" tabindex="-1">Saved notes</h2>
           <span id="note-count"></span>
         </div>
         <!-- A real GET form: Enter and the Search button submit natively; JS adds live results. -->
@@ -146,6 +146,10 @@
         </search>
         <p id="results-status" class="visually-hidden" role="status"></p>
         <div id="notes-list" class="notes-list"></div>
+        <!-- Real links: work without JavaScript; with it, pages load in place. -->
+        <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
+          <ul></ul>
+        </nav>
       </section>
     </main>
   </div>

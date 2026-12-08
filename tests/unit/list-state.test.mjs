@@ -15,3 +15,18 @@ test('listStateToSearch omits empty values and page 1', () => {
 	assert.equal(listStateToSearch({ q: '', tag: '', page: 1 }), '');
 	assert.equal(listStateToSearch({ q: 'a b', tag: '', page: 1 }), '?q=a+b');
 });
+
+import { pageItems } from '../../public/list-state.js';
+
+test('pageItems lists every page when there are few', () => {
+	assert.deepEqual(pageItems(1, 1), [1]);
+	assert.deepEqual(pageItems(2, 5), [1, 2, 3, 4, 5]);
+	assert.deepEqual(pageItems(4, 7), [1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('pageItems keeps first, last and neighbours of the current page, with gaps', () => {
+	assert.deepEqual(pageItems(1, 20), [1, 2, '…', 20]);
+	assert.deepEqual(pageItems(10, 20), [1, '…', 9, 10, 11, '…', 20]);
+	assert.deepEqual(pageItems(20, 20), [1, '…', 19, 20]);
+	assert.deepEqual(pageItems(3, 20), [1, 2, 3, 4, '…', 20]);
+});

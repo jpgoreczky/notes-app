@@ -16,3 +16,20 @@ export function listStateToSearch({ q, tag, page }) {
   const search = params.toString();
   return search ? `?${search}` : '';
 }
+
+// Page numbers to show: all of them when there are few, otherwise the first, the
+// last, and the current page's neighbours, with "…" for gaps of two or more pages.
+export function pageItems(page, totalPages) {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  const shown = [...new Set([1, page - 1, page, page + 1, totalPages])]
+    .filter((n) => n >= 1 && n <= totalPages)
+    .sort((a, b) => a - b);
+  const items = [];
+  for (const n of shown) {
+    const previous = items.at(-1);
+    if (typeof previous === 'number' && n - previous === 2) items.push(n - 1);
+    else if (typeof previous === 'number' && n - previous > 2) items.push('…');
+    items.push(n);
+  }
+  return items;
+}

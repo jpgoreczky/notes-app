@@ -75,3 +75,26 @@ export function createTagOption(tag) {
 	option.value = tag;
 	return option;
 }
+
+// One pagination item. A disabled Prev/Next keeps its place but has no href.
+export function createPageItem({ text, label, href, page, current = false }) {
+	const item = el('li');
+	const link = el('a', 'page-link', text);
+	if (label) link.setAttribute('aria-label', label);
+	if (href) {
+		link.href = href;
+		link.dataset.page = String(page);
+	} else {
+		link.setAttribute('role', 'link');
+		link.setAttribute('aria-disabled', 'true');
+	}
+	if (current) link.setAttribute('aria-current', 'page');
+	item.append(link);
+	return item;
+}
+
+export function createPageGap() {
+	const item = el('li', 'page-gap', '…');
+	item.setAttribute('aria-hidden', 'true');
+	return item;
+}
