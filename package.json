@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "build": "node --check server.js && node --check db/index.js && node --check db/migrate.js && node --check db/connection.js",
-    "migrate": "node db/migrate.js"
+    "migrate": "node db/migrate.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/**/*.test.mjs\"",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +20,8 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }
