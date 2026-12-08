@@ -55,3 +55,29 @@ test('migration adds user_id, assigns orphan notes to the earliest verified user
 		await client.query('ROLLBACK');
 	}
 });
+
+test('an unverified user created earlier cannot claim the orphan notes', async () => {
+	await client.query('BEGIN');
+	try {
+		const unverifiedId = crypto.randomUUID();
+		const verifiedId = crypto.randomUUID();
+		// The unverified sign-up is the oldest account of all; the verified one comes next.
+		await client.query(
+			`INSERT INTO neon_auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+			 VALUES ($1, 'Squatter', $2, false, '1999-01-01', '1999-01-01'),
+			        ($3, 'Owner', $4, true, '2000-01-01', '2000-01-01')`,
+			[unverifiedId, `squatter-${unverifiedId}@example.com`, verifiedId, `owner-${verifiedId}@example.com`]
+		);
+		await applyMigrations(client);
+		await client.query('ALTER TABLE notes ALTER COLUMN user_id DROP NOT NULL');
+		const noteId = crypto.randomUUID();
+		await client.query("INSERT INTO notes (id, title, body) VALUES ($1, 'Orphan', 'No owner yet')", [noteId]);
+
+		const result = await applyMigrations(client);
+		assert.equal(result.ownerId, verifiedId);
+		const { rows } = await client.query('SELECT user_id FROM notes WHERE id = $1', [noteId]);
+		assert.equal(rows[0].user_id, verifiedId);
+	} finally {
+		await client.query('ROLLBACK');
+	}
+});
