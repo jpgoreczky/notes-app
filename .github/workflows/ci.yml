@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# No secrets or API keys here, ever. The integration tests (Neon test branch) and the
+# DB tests need .env.test and stay local; CI runs only what works without them.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # playwright.config.js starts both web servers whatever --project says, and the
+      # integration server needs .env.test. This CI-only config keeps just the mocked
+      # project and its server (dummy database and auth URLs, nothing real).
+      - name: Mocked Playwright tests
+        run: |
+          cat > playwright.ci.config.js <<'JS'
+          const base = require('./playwright.config.js');
+          module.exports = {
+            ...base,
+            projects: base.projects.filter((project) => project.name === 'mocked'),
+            webServer: base.webServer.filter((server) => server.env.ENV_FILE === '/dev/null')
+          };
+          JS
+          npx playwright test --config playwright.ci.config.js
+
+      - name: Upload Playwright screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
