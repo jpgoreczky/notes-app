@@ -1,4 +1,5 @@
-// Applies db/schema.sql, then gives notes without an owner to the first account.
+// Applies db/schema.sql, then gives notes without an owner to the earliest verified
+// account (if there is none yet, it changes nothing).
 // Uses the direct (unpooled) connection, as recommended for schema changes.
 // Run against the test branch with: ENV_FILE=.env.test npm run migrate
 require('../env');

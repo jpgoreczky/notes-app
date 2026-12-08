@@ -1,7 +1,8 @@
 // Neon Auth (Managed Better Auth) for Express:
 // - authProxy forwards /api/auth/* to the branch's Neon Auth server, so session
 //   cookies are first-party, HttpOnly cookies on this app's origin.
-// - getUser(req) verifies the session on the server and returns { id, email } or null.
+// - getUser() verifies the current request's session (read from authContext's
+//   AsyncLocalStorage) and returns { id, email } or null; it throws if Neon Auth fails.
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { Readable } = require('node:stream');
 const { createAuthServer, handleAuthProxyRequest } = require('@neon/auth/server');

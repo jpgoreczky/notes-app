@@ -1,4 +1,4 @@
-// Sign-up, log-in and email-code verification against the app's /api/auth proxy
+// Sign-up, log-in, email-code verification and password reset against the app's /api/auth proxy
 // (Neon Auth). Calls onSignedIn() once a session exists.
 const authView = document.querySelector('#auth-view');
 const forms = {

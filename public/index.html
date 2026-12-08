@@ -130,7 +130,7 @@
           <h2 id="notes-heading" tabindex="-1">Saved notes</h2>
           <span id="note-count"></span>
         </div>
-        <!-- A real GET form: Enter and the Search button submit natively; JS adds live results. -->
+        <!-- GET form whose q/tag names match the URL state; JS handles submit and live results. -->
         <search class="notes-tools">
           <form id="search-form" method="get" action="/">
             <div class="search-field">
@@ -148,7 +148,7 @@
         </search>
         <p id="results-status" class="visually-hidden" role="status"></p>
         <div id="notes-list" class="notes-list"></div>
-        <!-- Real links: work without JavaScript; with it, pages load in place. -->
+        <!-- Real hrefs, so new-tab clicks and copied links work; plain clicks load the page in place. -->
         <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
           <ul></ul>
         </nav>

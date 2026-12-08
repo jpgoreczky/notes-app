@@ -36,6 +36,6 @@ npm test               # unit tests, DB tests, then Playwright
 
 - Unit tests: `node --test` (`tests/unit`).
 - DB tests: `node --test` (`tests/db`) against the Neon **test** branch from `.env.test`, inside a rolled-back transaction.
-- Playwright `mocked` project: UI tests with every `/api/*` call mocked; the server loads no env file.
+- Playwright `mocked` project: UI tests with `/api/*` mocked in the browser; the server runs with dummy database and auth URLs and loads no env file.
 - Playwright `integration` project: the real server against the Neon **test** branch, configured in `.env.test` (create it with `neon env pull --branch test --file .env.test`, then add a `NEON_AUTH_COOKIE_SECRET`). Helpers refuse to run unless `.env.test` points at the `test` branch.
 - Run migrations on the test branch with `ENV_FILE=.env.test npm run migrate`.

@@ -17,7 +17,7 @@ module.exports = defineConfig({
 	},
 	projects: [
 		{
-			// UI tests with every /api/* call mocked: no database, no auth server.
+			// UI tests with /api/* mocked in the browser; the server gets dummy database and auth URLs.
 			name: 'mocked',
 			testDir: './tests/e2e/mocked',
 			use: { baseURL: `http://localhost:${MOCKED_PORT}` }

@@ -19,8 +19,10 @@ async function deleteAuthUser(userId, { apiKey, projectId, branchId, fetchFn = f
 	if (!response.ok && response.status !== 404) throw new Error(`Neon API returned ${response.status} deleting auth user`);
 }
 
-// Deletes the user's notes and their Neon Auth user. The notes delete is committed
-// only after the Neon API call succeeds, so a failure leaves the account intact.
+// Deletes the user's notes and their Neon Auth user. If the Neon API call fails, the
+// notes delete is rolled back and the account stays intact (502). Once the auth user
+// is gone the account is gone, so a failed COMMIT is only logged; a second,
+// best-effort notes delete outside the transaction then removes any leftovers.
 async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (id) => deleteAuthUser(id, config) }) {
 	if (!config.apiKey || !config.projectId || !config.branchId) {
 		return { status: 503, error: 'Account deletion is not available.' };
