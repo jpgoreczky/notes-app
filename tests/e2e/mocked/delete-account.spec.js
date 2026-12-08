@@ -58,3 +58,14 @@ test('a server failure keeps the dialog open with an error', async ({ page, cons
 	await expect(dialog.getByRole('alert')).toHaveText('Could not delete your account. Please try again.');
 	await expect(dialog).toBeVisible();
 });
+
+test('a network failure keeps the dialog open with an error', async ({ page, consoleErrors }) => {
+	consoleErrors.allow(/ERR_CONNECTION_RESET/);
+	const { dialog } = await setup(page, () => ({ status: 204 }));
+	await page.route('**/api/account/delete', (route) => route.abort('connectionreset'));
+	await dialog.getByLabel('Type your email to confirm').fill(USER.email);
+	await dialog.getByRole('button', { name: 'Delete account' }).click();
+	await expect(dialog.getByRole('alert')).toHaveText('Could not delete your account. Please try again.');
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Delete account' })).toBeEnabled();
+});

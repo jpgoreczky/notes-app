@@ -62,3 +62,17 @@ test('a failed note delete is reported', async ({ page, consoleErrors }) => {
 	await page.locator('#notes-list').getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByText('Could not delete the note. Please try again.')).toBeVisible();
 });
+
+test('a network failure while saving a note is reported and keeps the draft', async ({ page, consoleErrors }) => {
+	consoleErrors.allow(/ERR_CONNECTION_RESET/);
+	await page.route('**/api/notes**', (route) => route.request().method() === 'POST'
+		? route.abort('connectionreset')
+		: route.fulfill({ json: EMPTY }));
+	await mockSession(page);
+	await page.goto('/');
+	await page.getByLabel('Title', { exact: true }).fill('Draft title');
+	await page.getByLabel('Note', { exact: true }).fill('Unsaved draft');
+	await page.getByRole('button', { name: 'Save note' }).click();
+	await expect(page.getByText('Could not save the note. Please try again.')).toBeVisible();
+	await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Unsaved draft');
+});

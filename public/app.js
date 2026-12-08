@@ -103,8 +103,8 @@ pagination.addEventListener('click', (event) => {
 });
 
 async function loadTags() {
-  const response = await fetch('/api/tags');
-  if (!response.ok) return;
+  const response = await fetch('/api/tags').catch(() => null);
+  if (!response?.ok) return;
   const tags = await response.json();
   // Keep a tag from the URL selectable even if no note has it any more.
   if (listState.tag && !tags.includes(listState.tag)) tags.push(listState.tag);
@@ -183,9 +183,9 @@ form.addEventListener('submit', async (event) => {
   const response = await fetch(id ? `/api/notes/${id}` : '/api/notes', {
     method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: titleInput.value, body: bodyInput.value })
-  });
-  const result = await response.json();
-  if (!response.ok) return showMessage(result.error);
+  }).catch(() => null);
+  const result = await response?.json().catch(() => ({}));
+  if (!response?.ok) return showMessage(result?.error || 'Could not save the note. Please try again.');
   showMessage(`Saved! Tags: ${result.tags.join(', ')}`);
   resetForm();
   // A new note is newest, so show page 1 where it appears.
@@ -272,9 +272,9 @@ deleteForm.addEventListener('submit', async (event) => {
   try {
     const response = await fetch('/api/account/delete', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
+    }).catch(() => null);
+    if (!response?.ok) {
+      const data = await response?.json().catch(() => ({})) ?? {};
       deleteError.textContent = data.error || 'Could not delete your account. Please try again.';
       return;
     }
