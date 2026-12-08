@@ -282,3 +282,40 @@ input:user-invalid {
   color: #555;
   overflow-wrap: anywhere;
 }
+
+/* Hidden visually, still read by screen readers (Modern Web Guidance: accessibility). */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Search row: field, tag, button on one line; wraps on narrow screens. */
+.notes-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.search-field {
+  flex: 1 1 16rem;
+}
+
+.tag-field {
+  flex: 0 1 12rem;
+}
+
+.notes-tools select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #aaa;
+  font: inherit;
+  background: #fff;
+}

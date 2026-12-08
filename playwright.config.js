@@ -11,7 +11,7 @@ module.exports = defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
-		screenshot: 'on',
+		screenshot: { mode: 'on', fullPage: true },
 		trace: 'retain-on-failure',
 		...devices['Desktop Chrome']
 	},

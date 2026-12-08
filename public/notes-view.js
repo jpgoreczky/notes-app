@@ -62,3 +62,16 @@ export function createNoteElement(note) {
 export function createEmptyState() {
 	return el('p', 'empty', 'No notes yet. Write your first one above.');
 }
+
+export function createNoMatches() {
+	const container = el('div', 'empty');
+	const clear = button('text-button', 'Clear search', 'clear-search');
+	container.append(el('p', '', 'No notes match your search.'), clear);
+	return container;
+}
+
+export function createTagOption(tag) {
+	const option = el('option', '', tag);
+	option.value = tag;
+	return option;
+}

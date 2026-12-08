@@ -1,5 +1,6 @@
-import { createNoteElement, createEmptyState } from './notes-view.js';
+import { createNoteElement, createEmptyState, createNoMatches, createTagOption } from './notes-view.js';
 import { initAuth, showAuthView, hideAuthView } from './auth-ui.js';
+import { readListState, listStateToSearch } from './list-state.js';
 
 const form = document.querySelector('#note-form');
 const titleInput = document.querySelector('#title');
@@ -7,16 +8,99 @@ const bodyInput = document.querySelector('#body');
 const noteIdInput = document.querySelector('#note-id');
 const notesList = document.querySelector('#notes-list');
 const message = document.querySelector('#message');
+const appView = document.querySelector('#app-view');
+const account = document.querySelector('#account');
+const searchForm = document.querySelector('#search-form');
+const searchInput = searchForm.elements.q;
+const tagSelect = searchForm.elements.tag;
+const resultsStatus = document.querySelector('#results-status');
+
+const SEARCH_DELAY_MS = 300;
 
 let notesById = new Map();
+let listState = readListState(location.search);
+let listRequest = null;
+let searchTimer;
+
+const plural = (count) => `${count} note${count === 1 ? '' : 's'}`;
+const isFiltered = () => Boolean(listState.q || listState.tag);
+
+// Changes the list view, records it in the URL ('push' adds a history entry,
+// 'replace' doesn't, used while typing), and reloads the list.
+function setListState(changes, { history: mode = 'push' } = {}) {
+  listState = { ...listState, ...changes };
+  const url = `${location.pathname}${listStateToSearch(listState)}`;
+  if (mode === 'push') history.pushState(null, '', url);
+  else history.replaceState(null, '', url);
+  loadNotes();
+}
+
+function syncSearchControls() {
+  searchInput.value = listState.q;
+  tagSelect.value = listState.tag;
+}
 
 async function loadNotes() {
-  const response = await fetch('/api/notes');
-  const { notes, total } = await response.json();
-  notesById = new Map(notes.map((note) => [note.id, note]));
-  document.querySelector('#note-count').textContent = `${total} note${total === 1 ? '' : 's'}`;
-  notesList.replaceChildren(...(notes.length ? notes.map(createNoteElement) : [createEmptyState()]));
+  // Cancel the previous request so a slow, older response can't overwrite newer results.
+  listRequest?.abort();
+  const request = new AbortController();
+  listRequest = request;
+  try {
+    const response = await fetch(`/api/notes${listStateToSearch(listState)}`, { signal: request.signal });
+    if (response.status === 401) return refreshSession();
+    renderNotes(await response.json());
+  } catch (error) {
+    if (error.name !== 'AbortError') showMessage('Could not load notes. Please try again.');
+  }
 }
+
+function renderNotes({ notes, total }) {
+  notesById = new Map(notes.map((note) => [note.id, note]));
+  document.querySelector('#note-count').textContent = plural(total);
+  const empty = isFiltered() ? createNoMatches() : createEmptyState();
+  notesList.replaceChildren(...(notes.length ? notes.map(createNoteElement) : [empty]));
+  resultsStatus.textContent = isFiltered() ? `${plural(total)} found` : '';
+}
+
+async function loadTags() {
+  const response = await fetch('/api/tags');
+  if (!response.ok) return;
+  const tags = await response.json();
+  // Keep a tag from the URL selectable even if no note has it any more.
+  if (listState.tag && !tags.includes(listState.tag)) tags.push(listState.tag);
+  tagSelect.replaceChildren(tagSelect.options[0], ...tags.map(createTagOption));
+  tagSelect.value = listState.tag;
+}
+
+function clearSearch() {
+  clearTimeout(searchTimer);
+  setListState({ q: '', tag: '', page: 1 });
+  syncSearchControls();
+  searchInput.focus();
+}
+
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => setListState({ q: searchInput.value, page: 1 }, { history: 'replace' }), SEARCH_DELAY_MS);
+});
+
+searchForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  clearTimeout(searchTimer);
+  setListState({ q: searchInput.value, tag: tagSelect.value, page: 1 });
+});
+
+tagSelect.addEventListener('change', () => {
+  // Apply any search text still waiting for its typing delay at the same time.
+  clearTimeout(searchTimer);
+  setListState({ q: searchInput.value, tag: tagSelect.value, page: 1 });
+});
+
+window.addEventListener('popstate', () => {
+  listState = readListState(location.search);
+  syncSearchControls();
+  if (!appView.hidden) loadNotes();
+});
 
 function toggleNote(button) {
   const container = button.closest('.note-body');
@@ -38,9 +122,10 @@ async function deleteNote(id) {
   if (!confirm('Delete this note?')) return;
   await fetch(`/api/notes/${id}`, { method: 'DELETE' });
   loadNotes();
+  loadTags();
 }
 
-// One delegated listener handles every note's buttons (no inline handlers).
+// One delegated listener handles every button in the list (no inline handlers).
 notesList.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
@@ -48,6 +133,7 @@ notesList.addEventListener('click', (event) => {
   if (button.dataset.action === 'toggle') toggleNote(button);
   else if (button.dataset.action === 'edit') editNote(id);
   else if (button.dataset.action === 'delete') deleteNote(id);
+  else if (button.dataset.action === 'clear-search') clearSearch();
 });
 
 form.addEventListener('submit', async (event) => {
@@ -62,14 +148,12 @@ form.addEventListener('submit', async (event) => {
   showMessage(`Saved! Tags: ${result.tags.join(', ')}`);
   resetForm();
   loadNotes();
+  loadTags();
 });
 
 document.querySelector('#cancel-button').addEventListener('click', resetForm);
 function resetForm() { form.reset(); noteIdInput.value = ''; document.querySelector('#form-title').textContent = 'Write a note'; document.querySelector('#cancel-button').classList.add('hidden'); }
 function showMessage(text) { message.textContent = text; setTimeout(() => { message.textContent = ''; }, 4000); }
-
-const appView = document.querySelector('#app-view');
-const account = document.querySelector('#account');
 
 async function getSessionUser() {
   const response = await fetch('/api/session');
@@ -81,7 +165,9 @@ function showApp(user) {
   document.querySelector('#account-email').textContent = user.email;
   account.hidden = false;
   appView.hidden = false;
+  syncSearchControls();
   loadNotes();
+  loadTags();
 }
 
 function showSignedOut({ focus = true } = {}) {
@@ -107,5 +193,6 @@ document.querySelector('#sign-out').addEventListener('click', async () => {
   await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   refreshSession();
 });
+
 // Don't move focus into the login form on first load.
 refreshSession({ focus: false });

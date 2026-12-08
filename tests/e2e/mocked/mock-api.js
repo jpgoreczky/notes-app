@@ -5,6 +5,8 @@ const USER = { id: 'user-1', email: 'me@example.com' };
 async function mockSession(page, user = USER) {
 	const session = { user };
 	await page.route('**/api/session', (route) => route.fulfill({ json: { user: session.user } }));
+	// Default: no tags. Tests that need tags register their own route (later routes win).
+	await page.route('**/api/tags', (route) => route.fulfill({ json: [] }));
 	return session;
 }
 

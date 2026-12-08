@@ -128,6 +128,23 @@
           <h2>Saved notes</h2>
           <span id="note-count"></span>
         </div>
+        <!-- A real GET form: Enter and the Search button submit natively; JS adds live results. -->
+        <search class="notes-tools">
+          <form id="search-form" method="get" action="/">
+            <div class="search-field">
+              <label for="search-q" class="visually-hidden">Search notes</label>
+              <input id="search-q" name="q" type="search" placeholder="Search notes…" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+            </div>
+            <div class="tag-field">
+              <label for="search-tag" class="visually-hidden">Tag</label>
+              <select id="search-tag" name="tag">
+                <option value="">All tags</option>
+              </select>
+            </div>
+            <button type="submit">Search</button>
+          </form>
+        </search>
+        <p id="results-status" class="visually-hidden" role="status"></p>
         <div id="notes-list" class="notes-list"></div>
       </section>
     </main>
