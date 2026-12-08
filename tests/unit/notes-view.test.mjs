@@ -22,7 +22,7 @@ test('previewText hard-cuts when there is no late word boundary', () => {
 	assert.equal(previewText(body), `${'x'.repeat(PREVIEW_LENGTH)}…`);
 });
 
-for (const file of ['public/app.js', 'public/notes-view.js']) {
+for (const file of ['public/app.js', 'public/notes-view.js', 'public/auth-ui.js']) {
 	test(`${file} uses no HTML-string sinks or inline handlers`, async () => {
 		const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
 		assert.doesNotMatch(source, /\.(innerHTML|outerHTML)\b|insertAdjacentHTML|document\.write/);

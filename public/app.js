@@ -1,4 +1,5 @@
 import { createNoteElement, createEmptyState } from './notes-view.js';
+import { initAuth, showAuthView, hideAuthView } from './auth-ui.js';
 
 const form = document.querySelector('#note-form');
 const titleInput = document.querySelector('#title');
@@ -66,4 +67,33 @@ form.addEventListener('submit', async (event) => {
 document.querySelector('#cancel-button').addEventListener('click', resetForm);
 function resetForm() { form.reset(); noteIdInput.value = ''; document.querySelector('#form-title').textContent = 'Write a note'; document.querySelector('#cancel-button').classList.add('hidden'); }
 function showMessage(text) { message.textContent = text; setTimeout(() => { message.textContent = ''; }, 4000); }
-loadNotes();
+
+const appView = document.querySelector('#app-view');
+
+async function getSessionUser() {
+  const response = await fetch('/api/session');
+  return (await response.json()).user;
+}
+
+function showApp() {
+  hideAuthView();
+  appView.hidden = false;
+  loadNotes();
+}
+
+function showSignedOut({ focus = true } = {}) {
+  appView.hidden = true;
+  notesById = new Map();
+  notesList.replaceChildren();
+  showAuthView('sign-in', { focus });
+}
+
+async function refreshSession({ focus = true } = {}) {
+  const user = await getSessionUser();
+  if (user) showApp();
+  else showSignedOut({ focus });
+}
+
+initAuth({ onSignedIn: () => refreshSession() });
+// Don't move focus into the login form on first load.
+refreshSession({ focus: false });

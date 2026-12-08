@@ -180,3 +180,79 @@ button:hover {
     margin-top: 8px;
   }
 }
+/* Signed-out views */
+.auth-form {
+  max-width: 420px;
+}
+
+.field-hint {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: #555;
+}
+
+.password-field {
+  display: flex;
+  gap: 8px;
+}
+
+.password-field input {
+  flex: 1;
+}
+
+.show-password {
+  white-space: nowrap;
+}
+
+.show-password[aria-pressed="true"] {
+  background: #ddd;
+}
+
+/* Errors only after the user has interacted (see Modern Web Guidance: forms). */
+input:user-invalid {
+  border-color: #b3261e;
+}
+
+.form-error {
+  min-height: 1.2em;
+  margin: 10px 0 0;
+  color: #b3261e;
+}
+
+.form-status {
+  margin: 10px 0 0;
+  color: #1e6b34;
+}
+
+.form-status:empty {
+  display: none;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  color: #555;
+}
+
+.text-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.text-button:hover {
+  background: none;
+}
+
+#verify-code {
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.35em;
+  max-width: 12ch;
+}
+
+:focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}

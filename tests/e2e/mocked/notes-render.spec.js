@@ -1,4 +1,5 @@
 const { test, expect } = require('../fixtures');
+const { mockSession } = require('./mock-api');
 
 const XSS = '<img src=x onerror="window.__xss=1">';
 const longBody = 'Plan the trip carefully. '.repeat(20).trim();
@@ -18,6 +19,7 @@ const notes = [
 ];
 
 async function mockNotes(page, list) {
+	await mockSession(page);
 	const deleted = [];
 	await page.route('**/api/notes**', async (route) => {
 		const request = route.request();
