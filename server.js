@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { pool } = require('./db');
 const { authProxy, authContext, getUser } = require('./auth');
+const { parseNotesQuery, buildNotesWhere } = require('./db/notes-query');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -111,11 +112,21 @@ async function requireUser(req, res, next) {
 		next(error);
 	}
 }
-app.use(['/api/notes', '/api/summarize'], requireUser);
+app.use(['/api/notes', '/api/tags', '/api/summarize'], requireUser);
 
+// Optional ?q= (title, body or tag contains, case-insensitive) and ?tag= (exact).
 app.get('/api/notes', async (req, res) => {
-	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes WHERE user_id = $1 ORDER BY updated_at DESC`, [req.user.id]);
+	const { where, params } = buildNotesWhere(req.user.id, parseNotesQuery(req.query));
+	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes WHERE ${where} ORDER BY updated_at DESC`, params);
 	res.json(rows.map(toNote));
+});
+
+app.get('/api/tags', async (req, res) => {
+	const { rows } = await pool.query(
+		'SELECT DISTINCT tag FROM notes, unnest(tags) AS tag WHERE user_id = $1 ORDER BY tag',
+		[req.user.id]
+	);
+	res.json(rows.map((row) => row.tag));
 });
 
 app.post('/api/notes', async (req, res) => {
