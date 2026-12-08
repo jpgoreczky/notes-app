@@ -25,7 +25,8 @@ test('deleteAuthUser throws on a non-2xx response without leaking the key', asyn
 	});
 });
 
-function fakeDb({ failCommit = false } = {}) {
+// failOn maps a statement name (first three words) to the error it throws.
+function fakeDb({ failCommit = false, failOn = {} } = {}) {
 	const queries = [];
 	const poolQueries = [];
 	const released = [];
@@ -34,6 +35,7 @@ function fakeDb({ failCommit = false } = {}) {
 		query: async (sql) => {
 			queries.push(name(sql));
 			if (failCommit && name(sql) === 'COMMIT') throw new Error('connection lost');
+			if (failOn[name(sql)]) throw failOn[name(sql)];
 			return { rowCount: 2 };
 		},
 		release(error) { released.push(error); }
@@ -85,4 +87,37 @@ test('deleteAccount returns 503 when no API key is configured', async () => {
 	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config: { ...config, apiKey: '' } });
 	assert.deepEqual(result, { status: 503, error: 'Account deletion is not available.' });
 	assert.deepEqual(db.queries, []);
+});
+
+test('a failing notes DELETE is rolled back, the client released, and the original error rethrown', async () => {
+	const original = new Error('statement timeout');
+	const db = fakeDb({ failOn: { 'DELETE FROM notes': original } });
+	await assert.rejects(
+		deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => { throw new Error('should not run'); } }),
+		(error) => error === original
+	);
+	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'ROLLBACK']);
+	// Rolled back cleanly, so the connection is healthy and goes back to the pool.
+	assert.deepEqual(db.released, [undefined]);
+	assert.deepEqual(db.poolQueries, []);
+});
+
+test('a failing BEGIN still releases the client and rethrows the original error', async () => {
+	const original = new Error('connection reset');
+	const db = fakeDb({ failOn: { BEGIN: original, ROLLBACK: new Error('no connection') } });
+	await assert.rejects(
+		deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => {} }),
+		(error) => error === original
+	);
+	assert.equal(db.released.length, 1);
+	// ROLLBACK failed too: the broken connection is destroyed, not reused.
+	assert.equal(db.released[0]?.message, 'no connection');
+});
+
+test('when the Neon API fails and ROLLBACK also fails, the client is destroyed and the 502 is kept', async () => {
+	const db = fakeDb({ failOn: { ROLLBACK: new Error('connection lost') } });
+	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => { throw new Error('Neon API returned 500'); } });
+	assert.deepEqual(result, { status: 502, error: 'Could not delete your account. Please try again.' });
+	assert.equal(db.released.length, 1);
+	assert.equal(db.released[0]?.message, 'connection lost');
 });

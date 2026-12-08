@@ -28,25 +28,34 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 		return { status: 400, error: 'The email does not match your account.' };
 	}
 	const client = await pool.connect();
-	let releaseError;
+	let finished = false; // COMMIT attempted: nothing left to roll back
+	let brokenConnection; // passed to release() so pg destroys the client
 	try {
 		await client.query('BEGIN');
 		await client.query('DELETE FROM notes WHERE user_id = $1', [user.id]);
 		try {
 			await deleteUser(user.id);
 		} catch (error) {
-			await client.query('ROLLBACK');
 			console.error('Account deletion failed:', error.message);
 			return { status: 502, error: 'Could not delete your account. Please try again.' };
 		}
+		finished = true;
 		try {
 			await client.query('COMMIT');
 		} catch (error) {
-			releaseError = error;
+			brokenConnection = error;
 			console.error('Account deletion commit failed:', error.message);
 		}
 	} finally {
-		client.release(releaseError);
+		// Any early exit (502 or a thrown error) rolls back. A ROLLBACK failure is
+		// logged, never thrown, so the original error still reaches the caller.
+		if (!finished) {
+			await client.query('ROLLBACK').catch((error) => {
+				brokenConnection = error;
+				console.error('Account deletion rollback failed:', error.message);
+			});
+		}
+		client.release(brokenConnection);
 	}
 	await pool.query('DELETE FROM notes WHERE user_id = $1', [user.id])
 		.catch((error) => console.error('Notes cleanup failed:', error.message));
