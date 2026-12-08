@@ -179,8 +179,12 @@ app.delete('/api/notes/:id', async (req, res) => {
 	res.status(204).end();
 });
 
-app.get('/api/session', async (req, res) => {
-	res.json({ user: await getUser(req) });
+app.get('/api/session', async (req, res, next) => {
+	try {
+		res.json({ user: await getUser(req) });
+	} catch (error) {
+		next(error);
+	}
 });
 
 app.get('/api/health', async (req, res) => {

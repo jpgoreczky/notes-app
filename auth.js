@@ -83,7 +83,10 @@ const authServer = createAuthServer({
 // ended by sign-out, password reset or account deletion stops working everywhere
 // at once instead of up to 5 minutes later. Costs one upstream call per request.
 async function getUser() {
-	const { data } = await authServer.getSession({ query: { disableCookieCache: 'true' } });
+	const { data, error } = await authServer.getSession({ query: { disableCookieCache: 'true' } });
+	// "No session" is data: null with no error. A real error (Neon Auth unreachable,
+	// timeout, 5xx) must not look like "signed out", so let it become a 500.
+	if (error) throw new Error(`Neon Auth session check failed: ${error.message || error.status || 'unknown error'}`);
 	const user = data?.user;
 	return user ? { id: user.id, email: user.email } : null;
 }
