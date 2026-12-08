@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect } = require('../fixtures');
 
 const XSS = '<img src=x onerror="window.__xss=1">';
 const longBody = 'Plan the trip carefully. '.repeat(20).trim();

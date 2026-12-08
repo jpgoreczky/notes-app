@@ -1,29 +1,55 @@
 const { defineConfig, devices } = require('@playwright/test');
 
-const port = 3100;
+const MOCKED_PORT = 3100;
+const INTEGRATION_PORT = 3101;
+const dummyDb = 'postgresql://test:test@127.0.0.1:9/test';
 
 module.exports = defineConfig({
 	testDir: './tests/e2e',
-	fullyParallel: true,
+	// One worker: integration tests share one IP against Neon Auth's rate limits.
+	workers: 1,
 	forbidOnly: !!process.env.CI,
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
-		baseURL: `http://127.0.0.1:${port}`,
 		screenshot: 'on',
-		trace: 'retain-on-failure'
+		trace: 'retain-on-failure',
+		...devices['Desktop Chrome']
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-	webServer: {
-		command: 'node server.js',
-		url: `http://127.0.0.1:${port}/style.css`,
-		reuseExistingServer: false,
-		env: {
-			PORT: String(port),
-			// Dummy database so e2e runs can never touch the real one. dotenv does not
-			// override variables that are already set. Tests mock /api/* with page.route.
-			DATABASE_URL: 'postgresql://test:test@127.0.0.1:9/test',
-			DATABASE_URL_UNPOOLED: 'postgresql://test:test@127.0.0.1:9/test',
-			GEMINI_API_KEY: ''
+	projects: [
+		{
+			// UI tests with every /api/* call mocked: no database, no auth server.
+			name: 'mocked',
+			testDir: './tests/e2e/mocked',
+			use: { baseURL: `http://localhost:${MOCKED_PORT}` }
+		},
+		{
+			// Real server against the Neon "test" branch (database + Neon Auth).
+			name: 'integration',
+			testDir: './tests/e2e/integration',
+			use: { baseURL: `http://localhost:${INTEGRATION_PORT}` }
 		}
-	}
+	],
+	webServer: [
+		{
+			command: 'node server.js',
+			url: `http://localhost:${MOCKED_PORT}/style.css`,
+			reuseExistingServer: false,
+			env: {
+				PORT: String(MOCKED_PORT),
+				// Load no env file at all, so nothing can reach production.
+				ENV_FILE: '/dev/null',
+				DATABASE_URL: dummyDb,
+				DATABASE_URL_UNPOOLED: dummyDb,
+				NEON_AUTH_BASE_URL: 'http://127.0.0.1:9/neondb/auth',
+				NEON_AUTH_COOKIE_SECRET: 'mocked-tests-cookie-secret-0123456789abcdef',
+				GEMINI_API_KEY: ''
+			}
+		},
+		{
+			command: 'node server.js',
+			url: `http://localhost:${INTEGRATION_PORT}/style.css`,
+			reuseExistingServer: false,
+			env: { PORT: String(INTEGRATION_PORT), ENV_FILE: '.env.test', GEMINI_API_KEY: '' }
+		}
+	]
 });

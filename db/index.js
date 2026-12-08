@@ -1,4 +1,4 @@
-require('dotenv').config({ path: ['.env.local', '.env'], quiet: true });
+require('../env');
 
 const { Pool } = require('pg');
 const { withVerifyFull } = require('./connection');

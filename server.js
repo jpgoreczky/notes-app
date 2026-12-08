@@ -1,13 +1,17 @@
-require('dotenv').config({ path: ['.env.local', '.env'], quiet: true });
+require('./env');
 
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
 const { pool } = require('./db');
+const { authProxy, authContext, getUser } = require('./auth');
 
 const app = express();
 const port = process.env.PORT || 3000;
 
+app.use(authContext);
+// Neon Auth proxy: before express.json() so the raw body is streamed upstream.
+app.all('/api/auth/*path', authProxy);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -140,6 +144,10 @@ app.delete('/api/notes/:id', async (req, res) => {
 	const { rowCount } = await pool.query('DELETE FROM notes WHERE id = $1', [req.params.id]);
 	if (rowCount === 0) return res.status(404).json({ error: 'Note not found.' });
 	res.status(204).end();
+});
+
+app.get('/api/session', async (req, res) => {
+	res.json({ user: await getUser(req) });
 });
 
 app.get('/api/health', async (req, res) => {
