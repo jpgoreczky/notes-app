@@ -147,7 +147,8 @@ test('failure logs name the user id on every path', async () => {
 	const cleanupDb = fakeDb();
 	cleanupDb.pool.query = async () => { throw new Error('cleanup broke'); };
 	const cleanupFails = await logsFor({ pool: cleanupDb.pool, deleteUser: async () => {} });
-	for (const [path, lines] of Object.entries({ apiFails, rollbackFails, commitFails, cleanupFails })) {
+	const notesDeleteFails = await logsFor({ pool: fakeDb({ failOn: { 'DELETE FROM notes': new Error('statement timeout') } }).pool, deleteUser: async () => {} });
+	for (const [path, lines] of Object.entries({ apiFails, rollbackFails, commitFails, cleanupFails, notesDeleteFails })) {
 		assert.ok(lines.length > 0, `${path}: nothing logged`);
 		for (const line of lines) assert.match(line, /user-9/, `${path}: ${line}`);
 	}

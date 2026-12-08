@@ -49,6 +49,9 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 			brokenConnection = error;
 			console.error(`Account deletion commit failed for user ${user.id}:`, error.message);
 		}
+	} catch (error) {
+		console.error(`Account deletion failed for user ${user.id}:`, error.message);
+		throw error;
 	} finally {
 		// Any early exit (502 or a thrown error) rolls back. A ROLLBACK failure is
 		// logged, never thrown, so the original error still reaches the caller.
