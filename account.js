@@ -28,6 +28,7 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 		return { status: 400, error: 'The email does not match your account.' };
 	}
 	const client = await pool.connect();
+	let releaseError;
 	try {
 		await client.query('BEGIN');
 		await client.query('DELETE FROM notes WHERE user_id = $1', [user.id]);
@@ -38,11 +39,18 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 			console.error('Account deletion failed:', error.message);
 			return { status: 502, error: 'Could not delete your account. Please try again.' };
 		}
-		await client.query('COMMIT');
-		return { status: 204 };
+		try {
+			await client.query('COMMIT');
+		} catch (error) {
+			releaseError = error;
+			console.error('Account deletion commit failed:', error.message);
+		}
 	} finally {
-		client.release();
+		client.release(releaseError);
 	}
+	await pool.query('DELETE FROM notes WHERE user_id = $1', [user.id])
+		.catch((error) => console.error('Notes cleanup failed:', error.message));
+	return { status: 204 };
 }
 
 module.exports = { accountConfig, deleteAuthUser, deleteAccount };

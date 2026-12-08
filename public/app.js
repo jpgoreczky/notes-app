@@ -16,6 +16,7 @@ const tagSelect = searchForm.elements.tag;
 const resultsStatus = document.querySelector('#results-status');
 const pagination = document.querySelector('#pagination');
 const notesHeading = document.querySelector('#notes-heading');
+const connectionError = document.querySelector('#connection-error');
 
 const SEARCH_DELAY_MS = 300;
 
@@ -158,7 +159,8 @@ function editNote(id) {
 
 async function deleteNote(id) {
   if (!confirm('Delete this note?')) return;
-  await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+  const response = await fetch(`/api/notes/${id}`, { method: 'DELETE' }).catch(() => null);
+  if (!response?.ok) return showMessage('Could not delete the note. Please try again.');
   loadNotes();
   loadTags();
 }
@@ -197,6 +199,7 @@ function showMessage(text) { message.textContent = text; setTimeout(() => { mess
 
 async function getSessionUser() {
   const response = await fetch('/api/session');
+  if (!response.ok) throw new Error(`Session check failed with status ${response.status}`);
   return (await response.json()).user;
 }
 
@@ -221,7 +224,14 @@ function showSignedOut({ focus = true } = {}) {
 }
 
 async function refreshSession({ focus = true } = {}) {
-  const user = await getSessionUser();
+  let user;
+  try {
+    user = await getSessionUser();
+  } catch {
+    connectionError.textContent = "Can't reach the server. Please try again.";
+    return;
+  }
+  connectionError.textContent = '';
   if (user) showApp(user);
   else showSignedOut({ focus });
 }
@@ -230,7 +240,8 @@ initAuth({ onSignedIn: () => refreshSession() });
 
 // Log out is a POST (it changes state), then the page shows the login form.
 document.querySelector('#sign-out').addEventListener('click', async () => {
-  await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const response = await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+  if (!response?.ok) return showMessage('Could not log out. Please try again.');
   refreshSession();
 });
 

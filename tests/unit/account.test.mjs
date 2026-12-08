@@ -25,10 +25,24 @@ test('deleteAuthUser throws on a non-2xx response without leaking the key', asyn
 	});
 });
 
-function fakeDb() {
+function fakeDb({ failCommit = false } = {}) {
 	const queries = [];
-	const client = { query: async (sql, params) => { queries.push(sql.trim().split(/\s+/).slice(0, 3).join(' ')); return { rowCount: 2 }; }, release() {} };
-	return { queries, pool: { connect: async () => client } };
+	const poolQueries = [];
+	const released = [];
+	const name = (sql) => sql.trim().split(/\s+/).slice(0, 3).join(' ');
+	const client = {
+		query: async (sql) => {
+			queries.push(name(sql));
+			if (failCommit && name(sql) === 'COMMIT') throw new Error('connection lost');
+			return { rowCount: 2 };
+		},
+		release(error) { released.push(error); }
+	};
+	const pool = {
+		connect: async () => client,
+		query: async (sql, params) => { poolQueries.push({ sql: name(sql), params }); return { rowCount: 0 }; }
+	};
+	return { queries, poolQueries, released, pool };
 }
 
 const user = { id: 'user-9', email: 'Me@Example.com' };
@@ -47,6 +61,15 @@ test('deleteAccount deletes notes, then the auth user, then commits (email match
 	assert.deepEqual(result, { status: 204 });
 	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'COMMIT']);
 	assert.deepEqual(deleted, ['user-9']);
+	assert.deepEqual(db.poolQueries, [{ sql: 'DELETE FROM notes', params: ['user-9'] }]);
+});
+
+test('deleteAccount still removes the notes when COMMIT fails after the auth user is deleted', async () => {
+	const db = fakeDb({ failCommit: true });
+	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => {} });
+	assert.deepEqual(result, { status: 204 });
+	assert.deepEqual(db.poolQueries, [{ sql: 'DELETE FROM notes', params: ['user-9'] }]);
+	assert.equal(db.released[0]?.message, 'connection lost');
 });
 
 test('deleteAccount rolls back the notes when the Neon API call fails', async () => {
@@ -54,6 +77,7 @@ test('deleteAccount rolls back the notes when the Neon API call fails', async ()
 	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => { throw new Error('Neon API returned 500'); } });
 	assert.deepEqual(result, { status: 502, error: 'Could not delete your account. Please try again.' });
 	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'ROLLBACK']);
+	assert.deepEqual(db.poolQueries, []);
 });
 
 test('deleteAccount returns 503 when no API key is configured', async () => {
