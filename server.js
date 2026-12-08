@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { pool } = require('./db');
 const { authProxy, authContext, getUser } = require('./auth');
-const { parseNotesQuery, buildNotesWhere } = require('./db/notes-query');
+const { parseNotesQuery, buildNotesWhere, parsePage, pageInfo, PAGE_SIZE } = require('./db/notes-query');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -114,11 +114,20 @@ async function requireUser(req, res, next) {
 }
 app.use(['/api/notes', '/api/tags', '/api/summarize'], requireUser);
 
-// Optional ?q= (title, body or tag contains, case-insensitive) and ?tag= (exact).
+// Optional ?q= (title, body or tag contains, case-insensitive), ?tag= (exact) and
+// ?page= (10 per page). Returns { notes, page, pageSize, total, totalPages }.
 app.get('/api/notes', async (req, res) => {
 	const { where, params } = buildNotesWhere(req.user.id, parseNotesQuery(req.query));
-	const { rows } = await pool.query(`SELECT ${noteColumns} FROM notes WHERE ${where} ORDER BY updated_at DESC`, params);
-	res.json(rows.map(toNote));
+	const page = parsePage(req.query.page);
+	const [list, count] = await Promise.all([
+		pool.query(
+			`SELECT ${noteColumns} FROM notes WHERE ${where} ORDER BY updated_at DESC, id
+			 LIMIT ${PAGE_SIZE} OFFSET $${params.length + 1}`,
+			[...params, (page - 1) * PAGE_SIZE]
+		),
+		pool.query(`SELECT count(*)::int AS total FROM notes WHERE ${where}`, params)
+	]);
+	res.json({ notes: list.rows.map(toNote), ...pageInfo(page, count.rows[0].total) });
 });
 
 app.get('/api/tags', async (req, res) => {

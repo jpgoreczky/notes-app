@@ -37,10 +37,10 @@ test('users only see and change their own notes', async ({ playwright, baseURL }
 		const { rows } = await pool.query('SELECT user_id FROM notes WHERE id = $1', [note.id]);
 		expect(rows[0].user_id).toBe(aliceUser.id);
 
-		const aliceList = await alice.get('/api/notes').then((r) => r.json());
+		const aliceList = await alice.get('/api/notes').then((r) => r.json()).then((b) => b.notes);
 		expect(aliceList.map((n) => n.id)).toEqual([note.id]);
 
-		const bobList = await bob.get('/api/notes').then((r) => r.json());
+		const bobList = await bob.get('/api/notes').then((r) => r.json()).then((b) => b.notes);
 		expect(bobList.map((n) => n.id)).not.toContain(note.id);
 
 		const bobUpdate = await bob.put(`/api/notes/${note.id}`, { data: { title: 'Hacked', body: 'Hacked' } });
@@ -48,7 +48,7 @@ test('users only see and change their own notes', async ({ playwright, baseURL }
 		const bobDelete = await bob.delete(`/api/notes/${note.id}`);
 		expect(bobDelete.status()).toBe(404);
 
-		const stillThere = await alice.get('/api/notes').then((r) => r.json());
+		const stillThere = await alice.get('/api/notes').then((r) => r.json()).then((b) => b.notes);
 		expect(stillThere[0].title).toBe('Alice secret');
 
 		const aliceUpdate = await alice.put(`/api/notes/${note.id}`, { data: { title: 'Alice updated', body: 'Still Alice' } });

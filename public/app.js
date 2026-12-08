@@ -12,9 +12,9 @@ let notesById = new Map();
 
 async function loadNotes() {
   const response = await fetch('/api/notes');
-  const notes = await response.json();
+  const { notes, total } = await response.json();
   notesById = new Map(notes.map((note) => [note.id, note]));
-  document.querySelector('#note-count').textContent = `${notes.length} note${notes.length === 1 ? '' : 's'}`;
+  document.querySelector('#note-count').textContent = `${total} note${total === 1 ? '' : 's'}`;
   notesList.replaceChildren(...(notes.length ? notes.map(createNoteElement) : [createEmptyState()]));
 }
 

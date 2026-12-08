@@ -33,4 +33,18 @@ function buildNotesWhere(userId, { q, tag }) {
 	return { where: conditions.join(' AND '), params };
 }
 
-module.exports = { escapeLike, parseNotesQuery, buildNotesWhere };
+const PAGE_SIZE = 10;
+
+// ?page= as a whole number >= 1; anything else (missing, "abc", "0", "-1", "2.5") is page 1.
+function parsePage(value) {
+	const text = Array.isArray(value) ? value[0] : value;
+	if (typeof text !== 'string' || !/^\d+$/.test(text)) return 1;
+	const page = Number(text);
+	return page >= 1 && Number.isSafeInteger(page) ? page : 1;
+}
+
+function pageInfo(page, total) {
+	return { page, pageSize: PAGE_SIZE, total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+module.exports = { escapeLike, parseNotesQuery, buildNotesWhere, parsePage, pageInfo, PAGE_SIZE };

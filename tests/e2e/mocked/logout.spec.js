@@ -3,7 +3,7 @@ const { test, expect } = require('../fixtures');
 const { USER, mockSession, mockAuth } = require('./mock-api');
 
 test('header shows the email and Log out returns to the login form', async ({ page }) => {
-	await page.route('**/api/notes**', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/notes**', (route) => route.fulfill({ json: { notes: [], page: 1, pageSize: 10, total: 0, totalPages: 1 } }));
 	const session = await mockSession(page);
 	const calls = await mockAuth(page, { 'sign-out': () => { session.user = null; return { json: { success: true } }; } });
 	await page.goto('/');

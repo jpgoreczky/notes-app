@@ -3,7 +3,7 @@ const { test, expect } = require('../fixtures');
 const { USER, mockSession, mockAuth } = require('./mock-api');
 
 async function mockEmptyNotes(page) {
-	await page.route('**/api/notes**', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/notes**', (route) => route.fulfill({ json: { notes: [], page: 1, pageSize: 10, total: 0, totalPages: 1 } }));
 }
 
 test.beforeEach(async ({ page }) => {

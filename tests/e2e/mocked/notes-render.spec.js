@@ -27,7 +27,7 @@ async function mockNotes(page, list) {
 			deleted.push(request.url().split('/').pop());
 			return route.fulfill({ status: 204 });
 		}
-		return route.fulfill({ json: list });
+		return route.fulfill({ json: { notes: list, page: 1, pageSize: 10, total: list.length, totalPages: 1 } });
 	});
 	return deleted;
 }
@@ -85,4 +85,11 @@ test('shows the empty state when there are no notes', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('#notes-list .empty')).toHaveText('No notes yet. Write your first one above.');
 	await expect(page.locator('#note-count')).toHaveText('0 notes');
+});
+
+test('the note count shows the total across all pages', async ({ page }) => {
+	await mockSession(page);
+	await page.route('**/api/notes**', (route) => route.fulfill({ json: { notes, page: 1, pageSize: 10, total: 12, totalPages: 2 } }));
+	await page.goto('/');
+	await expect(page.locator('#note-count')).toHaveText('12 notes');
 });

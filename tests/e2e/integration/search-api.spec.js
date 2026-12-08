@@ -33,8 +33,7 @@ test.afterAll(async () => {
 async function titles(context, params) {
 	const response = await context.get(`/api/notes?${new URLSearchParams(params)}`);
 	expect(response.status()).toBe(200);
-	const body = await response.json();
-	const notes = Array.isArray(body) ? body : body.notes;
+	const { notes } = await response.json();
 	return notes.map((note) => note.title).sort();
 }
 
