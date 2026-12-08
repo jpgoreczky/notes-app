@@ -15,7 +15,8 @@ async function deleteAuthUser(userId, { apiKey, projectId, branchId, fetchFn = f
 		headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
 		signal: AbortSignal.timeout(10_000)
 	});
-	if (!response.ok) throw new Error(`Neon API returned ${response.status} deleting auth user`);
+	// 404: the user is already gone (e.g. an earlier attempt timed out after Neon deleted it).
+	if (!response.ok && response.status !== 404) throw new Error(`Neon API returned ${response.status} deleting auth user`);
 }
 
 // Deletes the user's notes and their Neon Auth user. The notes delete is committed
@@ -36,7 +37,7 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 		try {
 			await deleteUser(user.id);
 		} catch (error) {
-			console.error('Account deletion failed:', error.message);
+			console.error(`Account deletion failed for user ${user.id}:`, error.message);
 			return { status: 502, error: 'Could not delete your account. Please try again.' };
 		}
 		finished = true;
@@ -44,7 +45,7 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 			await client.query('COMMIT');
 		} catch (error) {
 			brokenConnection = error;
-			console.error('Account deletion commit failed:', error.message);
+			console.error(`Account deletion commit failed for user ${user.id}:`, error.message);
 		}
 	} finally {
 		// Any early exit (502 or a thrown error) rolls back. A ROLLBACK failure is
@@ -52,13 +53,13 @@ async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (i
 		if (!finished) {
 			await client.query('ROLLBACK').catch((error) => {
 				brokenConnection = error;
-				console.error('Account deletion rollback failed:', error.message);
+				console.error(`Account deletion rollback failed for user ${user.id}:`, error.message);
 			});
 		}
 		client.release(brokenConnection);
 	}
 	await pool.query('DELETE FROM notes WHERE user_id = $1', [user.id])
-		.catch((error) => console.error('Notes cleanup failed:', error.message));
+		.catch((error) => console.error(`Notes cleanup failed for deleted user ${user.id}:`, error.message));
 	return { status: 204 };
 }
 

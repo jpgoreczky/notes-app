@@ -121,3 +121,34 @@ test('when the Neon API fails and ROLLBACK also fails, the client is destroyed a
 	assert.equal(db.released.length, 1);
 	assert.equal(db.released[0]?.message, 'connection lost');
 });
+
+test('deleteAuthUser treats a Neon 404 (user already gone) as success', async () => {
+	const fetchFn = async () => new Response('{"message":"not found"}', { status: 404 });
+	await deleteAuthUser('user-9', { ...config, fetchFn });
+});
+
+// Every failure path must log the user id, so leftover data can be traced.
+async function logsFor(options) {
+	const lines = [];
+	const original = console.error;
+	console.error = (...args) => lines.push(args.join(' '));
+	try {
+		await deleteAccount({ user, confirmEmail: 'me@example.com', config, ...options }).catch(() => {});
+	} finally {
+		console.error = original;
+	}
+	return lines;
+}
+
+test('failure logs name the user id on every path', async () => {
+	const apiFails = await logsFor({ pool: fakeDb().pool, deleteUser: async () => { throw new Error('Neon API returned 500'); } });
+	const rollbackFails = await logsFor({ pool: fakeDb({ failOn: { ROLLBACK: new Error('gone') } }).pool, deleteUser: async () => { throw new Error('timeout'); } });
+	const commitFails = await logsFor({ pool: fakeDb({ failCommit: true }).pool, deleteUser: async () => {} });
+	const cleanupDb = fakeDb();
+	cleanupDb.pool.query = async () => { throw new Error('cleanup broke'); };
+	const cleanupFails = await logsFor({ pool: cleanupDb.pool, deleteUser: async () => {} });
+	for (const [path, lines] of Object.entries({ apiFails, rollbackFails, commitFails, cleanupFails })) {
+		assert.ok(lines.length > 0, `${path}: nothing logged`);
+		for (const line of lines) assert.match(line, /user-9/, `${path}: ${line}`);
+	}
+});
