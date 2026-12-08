@@ -79,8 +79,11 @@ const authServer = createAuthServer({
 	}
 });
 
+// Always asks Neon Auth (skips the signed session_data cookie cache), so a session
+// ended by sign-out, password reset or account deletion stops working everywhere
+// at once instead of up to 5 minutes later. Costs one upstream call per request.
 async function getUser() {
-	const { data } = await authServer.getSession();
+	const { data } = await authServer.getSession({ query: { disableCookieCache: 'true' } });
 	const user = data?.user;
 	return user ? { id: user.id, email: user.email } : null;
 }

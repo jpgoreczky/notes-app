@@ -4,7 +4,9 @@ const authView = document.querySelector('#auth-view');
 const forms = {
   'sign-in': document.querySelector('#sign-in-form'),
   'sign-up': document.querySelector('#sign-up-form'),
-  verify: document.querySelector('#verify-form')
+  verify: document.querySelector('#verify-form'),
+  forgot: document.querySelector('#forgot-form'),
+  reset: document.querySelector('#reset-form')
 };
 
 const MESSAGES = {
@@ -12,6 +14,8 @@ const MESSAGES = {
   INVALID_OTP: 'That code is incorrect or has expired.',
   OTP_EXPIRED: 'That code is incorrect or has expired.',
   TOO_MANY_ATTEMPTS: 'That code is incorrect or has expired.',
+  RESET_CODE_INVALID: 'This code is invalid or has expired.',
+  RESET_CODE_SENT: 'If an account exists for that email, we sent a reset code.',
   PASSWORD_TOO_SHORT: 'Password must be at least 8 characters.',
   RATE_LIMITED: 'Too many attempts. Please wait a moment and try again.',
   UNKNOWN: 'Something went wrong. Please try again.'
@@ -44,6 +48,10 @@ function setText(form, selector, text) {
 function clearMessages(form) {
   setText(form, '.form-error', '');
   form.querySelector('.form-status')?.replaceChildren();
+}
+
+function setStatus(form, text) {
+  setText(form, '.form-status', text);
 }
 
 export function showAuthView(view = 'sign-in', { focus = true } = {}) {
@@ -119,6 +127,57 @@ forms.verify.addEventListener('submit', (event) => {
     setText(form, '.form-error', MESSAGES[result.code] || MESSAGES.UNKNOWN);
     form.elements.otp.select();
   });
+});
+
+// Password reset: always the same message, so it never reveals whether an account exists.
+async function sendResetCode(email) {
+  pendingEmail = email;
+  return authRequest('email-otp/send-verification-otp', { email, type: 'forget-password' });
+}
+
+function showReset(email) {
+  showAuthView('reset');
+  forms.reset.elements.username.value = email;
+  setStatus(forms.reset, MESSAGES.RESET_CODE_SENT);
+}
+
+forms.forgot.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = forms.forgot;
+  const email = form.elements.email.value.trim();
+  submitting(form, async () => {
+    const result = await sendResetCode(email);
+    if (result.ok) return showReset(email);
+    setText(form, '.form-error', MESSAGES[result.code] || MESSAGES.UNKNOWN);
+  });
+});
+
+forms.reset.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = forms.reset;
+  submitting(form, async () => {
+    const result = await authRequest('email-otp/reset-password', {
+      email: pendingEmail,
+      otp: form.elements.otp.value.trim(),
+      password: form.elements.password.value
+    });
+    if (result.ok) {
+      showAuthView('sign-in');
+      forms['sign-in'].elements.email.value = pendingEmail;
+      forms['sign-in'].elements.password.focus();
+      return setStatus(forms['sign-in'], 'Password updated. Please log in.');
+    }
+    const invalidCode = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'].includes(result.code);
+    setText(form, '.form-error', invalidCode ? MESSAGES.RESET_CODE_INVALID : MESSAGES[result.code] || MESSAGES.UNKNOWN);
+  });
+});
+
+document.querySelector('#resend-reset-code').addEventListener('click', async () => {
+  const form = forms.reset;
+  clearMessages(form);
+  const result = await sendResetCode(pendingEmail);
+  if (result.ok) setStatus(form, MESSAGES.RESET_CODE_SENT);
+  else setText(form, '.form-error', MESSAGES[result.code] || MESSAGES.UNKNOWN);
 });
 
 document.querySelector('#resend-code').addEventListener('click', async () => {

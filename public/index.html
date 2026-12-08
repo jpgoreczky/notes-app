@@ -32,9 +32,11 @@
           <button type="button" class="show-password" aria-pressed="false" aria-controls="sign-in-password">Show password</button>
         </div>
         <p class="form-error" role="alert"></p>
+        <p class="form-status" role="status"></p>
         <div class="form-buttons">
           <button type="submit" class="save-button">Log in</button>
         </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="forgot">Forgot password?</button></p>
         <p class="auth-switch">No account yet? <button type="button" class="text-button" data-view="sign-up">Sign up</button></p>
       </form>
 
@@ -65,6 +67,39 @@
         <div class="form-buttons">
           <button type="submit" class="save-button">Verify</button>
           <button type="button" id="resend-code">Resend code</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
+      </form>
+
+      <form id="forgot-form" class="auth-form" aria-labelledby="forgot-title" method="post" hidden>
+        <h2 id="forgot-title">Reset your password</h2>
+        <label for="forgot-email">Email</label>
+        <input id="forgot-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="send" required>
+        <p class="form-error" role="alert"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Send reset code</button>
+        </div>
+        <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
+      </form>
+
+      <form id="reset-form" class="auth-form" aria-labelledby="reset-title" method="post" hidden>
+        <h2 id="reset-title">Set a new password</h2>
+        <p class="form-status" role="status"></p>
+        <!-- Hidden username helps password managers update the right saved login. -->
+        <input id="reset-username" name="username" type="email" autocomplete="username" hidden>
+        <label for="reset-code">Reset code</label>
+        <p id="reset-code-hint" class="field-hint">Enter the 6-digit code from the email.</p>
+        <input id="reset-code" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" enterkeyhint="next" aria-describedby="reset-code-hint" required>
+        <label for="reset-password">New password</label>
+        <p id="reset-password-hint" class="field-hint">At least 8 characters</p>
+        <div class="password-field">
+          <input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="8" enterkeyhint="done" aria-describedby="reset-password-hint" required>
+          <button type="button" class="show-password" aria-pressed="false" aria-controls="reset-password">Show password</button>
+        </div>
+        <p class="form-error" role="alert"></p>
+        <div class="form-buttons">
+          <button type="submit" class="save-button">Reset password</button>
+          <button type="button" id="resend-reset-code">Send a new code</button>
         </div>
         <p class="auth-switch"><button type="button" class="text-button" data-view="sign-in">Back to log in</button></p>
       </form>
