@@ -256,3 +256,29 @@ input:user-invalid {
   outline: 3px solid #0b57d0;
   outline-offset: 2px;
 }
+
+/* Header: title on the left, account on the right */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.account[hidden] {
+  display: none;
+}
+
+.account-email {
+  color: #555;
+  overflow-wrap: anywhere;
+}

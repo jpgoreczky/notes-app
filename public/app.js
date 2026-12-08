@@ -69,19 +69,25 @@ function resetForm() { form.reset(); noteIdInput.value = ''; document.querySelec
 function showMessage(text) { message.textContent = text; setTimeout(() => { message.textContent = ''; }, 4000); }
 
 const appView = document.querySelector('#app-view');
+const account = document.querySelector('#account');
 
 async function getSessionUser() {
   const response = await fetch('/api/session');
   return (await response.json()).user;
 }
 
-function showApp() {
+function showApp(user) {
   hideAuthView();
+  document.querySelector('#account-email').textContent = user.email;
+  account.hidden = false;
   appView.hidden = false;
   loadNotes();
 }
 
 function showSignedOut({ focus = true } = {}) {
+  account.hidden = true;
+  document.querySelector('#account-email').textContent = '';
+  resetForm();
   appView.hidden = true;
   notesById = new Map();
   notesList.replaceChildren();
@@ -90,10 +96,16 @@ function showSignedOut({ focus = true } = {}) {
 
 async function refreshSession({ focus = true } = {}) {
   const user = await getSessionUser();
-  if (user) showApp();
+  if (user) showApp(user);
   else showSignedOut({ focus });
 }
 
 initAuth({ onSignedIn: () => refreshSession() });
+
+// Log out is a POST (it changes state), then the page shows the login form.
+document.querySelector('#sign-out').addEventListener('click', async () => {
+  await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  refreshSession();
+});
 // Don't move focus into the login form on first load.
 refreshSession({ focus: false });
