@@ -112,9 +112,15 @@ pagination.addEventListener('click', (event) => {
 });
 
 async function loadTags() {
-  const response = await fetch('/api/tags').catch(() => null);
-  if (!response?.ok) return;
-  const tags = await response.json();
+  // The tag filter just keeps its old options on failure; log it so it isn't silent.
+  let tags;
+  try {
+    const response = await fetch('/api/tags');
+    if (!response.ok) return console.error(`Loading tags returned ${response.status}`);
+    tags = await response.json();
+  } catch (error) {
+    return console.error('Loading tags failed:', error);
+  }
   // Keep a tag from the URL selectable even if no note has it any more.
   if (listState.tag && !tags.includes(listState.tag)) tags.push(listState.tag);
   tagSelect.replaceChildren(tagSelect.options[0], ...tags.map(createTagOption));
@@ -250,7 +256,8 @@ async function refreshSession({ focus = true } = {}) {
   let user;
   try {
     user = await getSessionUser();
-  } catch {
+  } catch (error) {
+    console.error('Session check failed:', error);
     connectionError.textContent = "Can't reach the server. Please try again.";
     return;
   }

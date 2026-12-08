@@ -5,7 +5,7 @@ const { mockSession, mockAuth } = require('./mock-api');
 const EMPTY = { notes: [], page: 1, pageSize: 10, total: 0, totalPages: 1 };
 
 test('a 500 from /api/session keeps the editor and does not show the login form', async ({ page, consoleErrors }) => {
-	consoleErrors.allow(/status of (401|500)/);
+	consoleErrors.allow(/status of (401|500)|Session check failed/);
 	let notesStatus = 200;
 	await page.route('**/api/notes**', (route) => notesStatus === 200
 		? route.fulfill({ json: EMPTY })
@@ -31,7 +31,7 @@ test('a 500 from /api/session keeps the editor and does not show the login form'
 });
 
 test('a 500 from /api/session on first load shows an error, not the login form', async ({ page, consoleErrors }) => {
-	consoleErrors.allow(/status of 500/);
+	consoleErrors.allow(/status of 500|Session check failed/);
 	await page.route('**/api/session', (route) => route.fulfill({ status: 500, json: { error: 'Auth unavailable.' } }));
 	await page.goto('/');
 	await expect(page.getByRole('alert').filter({ hasText: "Can't reach the server" })).toBeVisible();

@@ -36,7 +36,8 @@ async function authRequest(path, body) {
     if (response.status === 429) return { ok: false, code: 'RATE_LIMITED' };
     const data = await response.json().catch(() => ({}));
     return { ok: false, code: data.code || 'UNKNOWN' };
-  } catch {
+  } catch (error) {
+    console.error(`Auth request ${path} failed:`, error);
     return { ok: false, code: 'UNKNOWN' };
   }
 }
