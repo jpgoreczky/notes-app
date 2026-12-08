@@ -1,6 +1,7 @@
 // US-006: GET /api/notes?q=&tag= and GET /api/tags, scoped to the signed-in user.
 const { test, expect } = require('../fixtures');
-const { createSignedInUser } = require('./helpers');
+const crypto = require('crypto');
+const { createSignedInUser, pool } = require('./helpers');
 
 // Without GEMINI_API_KEY the server tags notes with its local keyword rules.
 const NOTES = [
@@ -11,13 +12,15 @@ const NOTES = [
 
 let alice;
 let bob;
+let aliceUser;
+let bobUser;
 
 test.beforeAll(async ({ playwright }, testInfo) => {
 	const baseURL = testInfo.project.use.baseURL;
 	alice = await playwright.request.newContext({ baseURL });
 	bob = await playwright.request.newContext({ baseURL });
-	await createSignedInUser(alice, 'search-a');
-	await createSignedInUser(bob, 'search-b');
+	aliceUser = await createSignedInUser(alice, 'search-a');
+	bobUser = await createSignedInUser(bob, 'search-b');
 	for (const note of NOTES) {
 		const response = await alice.post('/api/notes', { data: note });
 		expect(response.status()).toBe(201);
@@ -66,4 +69,23 @@ test('GET /api/tags returns the user\'s distinct tags sorted A-Z', async ({ requ
 	const tags = await alice.get('/api/tags').then((r) => r.json());
 	expect(tags).toEqual(['general', 'travel', 'work']);
 	expect((await request.get('/api/tags')).status()).toBe(401);
+});
+
+test('GET /api/tags lists only the signed-in user\'s tags', async () => {
+	// Tags unique to each user (the keyword rules alone give everyone the same few).
+	const suffix = crypto.randomUUID().slice(0, 8);
+	const aliceTag = `alice-only-${suffix}`;
+	const bobTag = `bob-only-${suffix}`;
+	for (const [owner, tag] of [[aliceUser, aliceTag], [bobUser, bobTag]]) {
+		await pool.query(
+			`INSERT INTO notes (id, title, body, tags, user_id) VALUES ($1, 'Tagged', 'body', $2, $3)`,
+			[crypto.randomUUID(), [tag], owner.id]
+		);
+	}
+	const aliceTags = await alice.get('/api/tags').then((r) => r.json());
+	const bobTags = await bob.get('/api/tags').then((r) => r.json());
+	expect(aliceTags).toContain(aliceTag);
+	expect(aliceTags).not.toContain(bobTag);
+	expect(bobTags).toContain(bobTag);
+	expect(bobTags).not.toContain(aliceTag);
 });
