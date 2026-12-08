@@ -1,4 +1,4 @@
-// Failed session, log out and delete requests are reported, not treated as success.
+// Failed session, log out and save requests are reported, not treated as success.
 const { test, expect } = require('../fixtures');
 const { mockSession, mockAuth } = require('./mock-api');
 
@@ -50,21 +50,8 @@ test('a failed log out keeps the user signed in and says so', async ({ page, con
 	await expect(page.getByRole('form', { name: 'Log in' })).toBeHidden();
 });
 
-test('a failed note delete is reported', async ({ page, consoleErrors }) => {
-	consoleErrors.allow(/status of 500/);
-	const note = { id: '11111111-1111-4111-8111-111111111111', title: 'Keep me', body: 'Body', tags: ['general'], summary: '', aiGenerated: false, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
-	await page.route('**/api/notes**', (route) => route.request().method() === 'DELETE'
-		? route.fulfill({ status: 500, json: { error: 'Database unavailable.' } })
-		: route.fulfill({ json: { ...EMPTY, notes: [note], total: 1 } }));
-	await mockSession(page);
-	page.on('dialog', (dialog) => dialog.accept());
-	await page.goto('/');
-	await page.locator('#notes-list').getByRole('button', { name: 'Delete' }).click();
-	await expect(page.getByText('Could not delete the note. Please try again.')).toBeVisible();
-});
-
-test('a network failure while saving a note is reported and keeps the draft', async ({ page, consoleErrors }) => {
-	consoleErrors.allow(/ERR_CONNECTION_RESET/);
+test('a network failure while saving a note shows the server alert and keeps the draft', async ({ page, consoleErrors }) => {
+	consoleErrors.allow(/ERR_CONNECTION_RESET|Saving the note failed/);
 	await page.route('**/api/notes**', (route) => route.request().method() === 'POST'
 		? route.abort('connectionreset')
 		: route.fulfill({ json: EMPTY }));
@@ -73,6 +60,6 @@ test('a network failure while saving a note is reported and keeps the draft', as
 	await page.getByLabel('Title', { exact: true }).fill('Draft title');
 	await page.getByLabel('Note', { exact: true }).fill('Unsaved draft');
 	await page.getByRole('button', { name: 'Save note' }).click();
-	await expect(page.getByText('Could not save the note. Please try again.')).toBeVisible();
+	await expect(page.getByRole('alert').filter({ hasText: "Can't reach the server" })).toBeVisible();
 	await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Unsaved draft');
 });

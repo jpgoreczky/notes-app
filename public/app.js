@@ -169,8 +169,14 @@ function editNote(id) {
 
 async function deleteNote(id) {
   if (!confirm('Delete this note?')) return;
-  const response = await fetch(`/api/notes/${id}`, { method: 'DELETE' }).catch(() => null);
-  if (!response?.ok) return showMessage('Could not delete the note. Please try again.');
+  let response;
+  try {
+    response = await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+  } catch (error) {
+    return handleApiFailure('Deleting the note', { error });
+  }
+  if (response.status === 401 || response.status >= 500) return handleApiFailure('Deleting the note', { response });
+  if (!response.ok) return showMessage('Could not delete the note. Please try again.');
   loadNotes();
   loadTags();
 }
@@ -189,12 +195,19 @@ notesList.addEventListener('click', (event) => {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const id = noteIdInput.value;
-  const response = await fetch(id ? `/api/notes/${id}` : '/api/notes', {
-    method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: titleInput.value, body: bodyInput.value })
-  }).catch(() => null);
-  const result = await response?.json().catch(() => ({}));
-  if (!response?.ok) return showMessage(result?.error || 'Could not save the note. Please try again.');
+  let response;
+  try {
+    response = await fetch(id ? `/api/notes/${id}` : '/api/notes', {
+      method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: titleInput.value, body: bodyInput.value })
+    });
+  } catch (error) {
+    return handleApiFailure('Saving the note', { error });
+  }
+  if (response.status === 401 || response.status >= 500) return handleApiFailure('Saving the note', { response });
+  const result = await response.json().catch(() => ({}));
+  // Other 4xx (e.g. a missing title): show the server's explanation.
+  if (!response.ok) return showMessage(result.error || 'Could not save the note. Please try again.');
   showMessage(`Saved! Tags: ${result.tags.join(', ')}`);
   resetForm();
   // A new note is newest, so show page 1 where it appears.
