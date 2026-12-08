@@ -22,6 +22,9 @@ Set these in `.env.local` (never commit it). Names only; get the values from Neo
 | `NEON_AUTH_BASE_URL` | `neon env pull` | The branch's Neon Auth server; the app proxies `/api/auth/*` to it |
 | `NEON_AUTH_JWKS_URL` | `neon env pull` | Neon Auth public keys (not used by the app yet) |
 | `NEON_AUTH_COOKIE_SECRET` | `openssl rand -base64 32` | Signs the session data cookie. 32+ characters. Not provided by Neon |
+| `NEON_API_KEY` | `neon api-keys create --name <name> --project-id <project>` | Project-scoped Neon API key, used only to delete Neon Auth users when someone deletes their account. Never commit it. Without it, account deletion returns 503 |
+| `NEON_PROJECT_ID` | Neon console or `.neon` | Project for the account-deletion API call |
+| `NEON_BRANCH_ID` | `neon env pull` | Branch whose Neon Auth users are deleted |
 | `GEMINI_API_KEY` | Google AI Studio (optional) | AI tags and summaries; falls back to simple local rules without it |
 | `ENV_FILE` | optional | Load a single env file instead of `.env.local`, e.g. `ENV_FILE=.env.test` |
 

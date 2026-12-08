@@ -1,5 +1,5 @@
 import { createNoteElement, createEmptyState, createNoMatches, createTagOption, createPageItem, createPageGap } from './notes-view.js';
-import { initAuth, showAuthView, hideAuthView } from './auth-ui.js';
+import { initAuth, showAuthView, hideAuthView, showSignInMessage } from './auth-ui.js';
 import { readListState, listStateToSearch, pageItems } from './list-state.js';
 
 const form = document.querySelector('#note-form');
@@ -232,6 +232,46 @@ initAuth({ onSignedIn: () => refreshSession() });
 document.querySelector('#sign-out').addEventListener('click', async () => {
   await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   refreshSession();
+});
+
+// US-005b: delete account through a native modal dialog.
+const deleteDialog = document.querySelector('#delete-account-dialog');
+const deleteForm = document.querySelector('#delete-account-form');
+const deleteError = deleteForm.querySelector('.form-error');
+
+document.querySelector('#delete-account').addEventListener('click', () => {
+  deleteForm.reset();
+  deleteError.textContent = '';
+  deleteDialog.showModal();
+});
+document.querySelector('#delete-account-cancel').addEventListener('click', () => deleteDialog.close());
+
+deleteForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = deleteForm.elements.email.value.trim();
+  const accountEmail = document.querySelector('#account-email').textContent;
+  if (email.toLowerCase() !== accountEmail.toLowerCase()) {
+    deleteError.textContent = 'Type your account email exactly to confirm.';
+    return deleteForm.elements.email.focus();
+  }
+  const submit = deleteForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  deleteError.textContent = '';
+  try {
+    const response = await fetch('/api/account/delete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      deleteError.textContent = data.error || 'Could not delete your account. Please try again.';
+      return;
+    }
+    deleteDialog.close();
+    showSignedOut({ focus: false });
+    showSignInMessage('Your account was deleted.');
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 // Don't move focus into the login form on first load.

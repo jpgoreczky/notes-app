@@ -365,3 +365,31 @@ input:user-invalid {
 #notes-heading:focus-visible {
   outline-offset: 4px;
 }
+
+/* Delete account dialog (Modern Web Guidance: dialog) */
+dialog:modal {
+  max-width: 28rem;
+  padding: 20px 24px;
+  border: 1px solid #888;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog h1 {
+  font-size: 1.4rem;
+}
+
+.danger-button {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+
+.danger-button:hover {
+  background: #8c1d18;
+}

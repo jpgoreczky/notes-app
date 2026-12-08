@@ -214,6 +214,12 @@ for (const form of Object.values(forms)) {
   });
 }
 
+// Shows the login form with a status message (e.g. after deleting the account).
+export function showSignInMessage(text) {
+  showAuthView('sign-in');
+  setStatus(forms['sign-in'], text);
+}
+
 export function initAuth(handlers) {
   onSignedIn = handlers.onSignedIn;
 }

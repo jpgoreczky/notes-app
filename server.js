@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { pool } = require('./db');
 const { authProxy, authContext, getUser } = require('./auth');
+const { accountConfig, deleteAccount } = require('./account');
 const { parseNotesQuery, buildNotesWhere, parsePage, pageInfo, PAGE_SIZE } = require('./db/notes-query');
 
 const app = express();
@@ -112,7 +113,22 @@ async function requireUser(req, res, next) {
 		next(error);
 	}
 }
-app.use(['/api/notes', '/api/tags', '/api/summarize'], requireUser);
+app.use(['/api/notes', '/api/tags', '/api/summarize', '/api/account'], requireUser);
+
+// US-005b: body { email } must match the signed-in account.
+app.post('/api/account/delete', async (req, res) => {
+	const result = await deleteAccount({ user: req.user, confirmEmail: req.body?.email, pool, config: accountConfig() });
+	if (result.status !== 204) return res.status(result.status).json({ error: result.error });
+	// The sessions are gone upstream; also drop this browser's now-stale auth cookies.
+	for (const name of Object.keys(parseCookieNames(req.headers.cookie))) {
+		if (name.includes('neon-auth')) res.clearCookie(name, { path: '/', secure: true, httpOnly: true, sameSite: 'lax' });
+	}
+	res.status(204).end();
+});
+
+function parseCookieNames(header = '') {
+	return Object.fromEntries(header.split(';').map((part) => [part.split('=')[0].trim(), true]).filter(([name]) => name));
+}
 
 // Optional ?q= (title, body or tag contains, case-insensitive), ?tag= (exact) and
 // ?page= (10 per page). Returns { notes, page, pageSize, total, totalPages }.

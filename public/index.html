@@ -17,6 +17,7 @@
       <div id="account" class="account" hidden>
         <span id="account-email" class="account-email"></span>
         <button type="button" id="sign-out">Log out</button>
+        <button type="button" id="delete-account">Delete account</button>
       </div>
     </header>
 
@@ -153,6 +154,20 @@
       </section>
     </main>
   </div>
+  <!-- Native modal: browser provides focus trap, Esc, inert page and focus return. -->
+  <dialog id="delete-account-dialog" aria-labelledby="delete-account-title" aria-describedby="delete-account-desc">
+    <h1 id="delete-account-title">Delete your account?</h1>
+    <p id="delete-account-desc">This permanently deletes your account and all of your notes, and signs you out everywhere. It can't be undone.</p>
+    <form id="delete-account-form" method="post">
+      <label for="delete-account-email">Type your email to confirm</label>
+      <input id="delete-account-email" name="email" type="email" autocomplete="off" spellcheck="false" required>
+      <p class="form-error" role="alert"></p>
+      <div class="form-buttons">
+        <button type="button" id="delete-account-cancel" autofocus>Cancel</button>
+        <button type="submit" class="danger-button">Delete account</button>
+      </div>
+    </form>
+  </dialog>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

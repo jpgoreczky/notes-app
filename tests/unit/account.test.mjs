@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { deleteAuthUser, deleteAccount } = require('../../account.js');
+
+const config = { apiKey: 'key-123', projectId: 'proj-1', branchId: 'br-1' };
+
+test('deleteAuthUser calls the Neon API DELETE endpoint with the bearer key', async () => {
+	const calls = [];
+	const fetchFn = async (url, options) => { calls.push({ url, options }); return new Response(null, { status: 204 }); };
+	await deleteAuthUser('user-9', { ...config, fetchFn });
+	assert.equal(calls[0].url, 'https://console.neon.tech/api/v2/projects/proj-1/branches/br-1/auth/users/user-9');
+	assert.equal(calls[0].options.method, 'DELETE');
+	assert.equal(calls[0].options.headers.Authorization, 'Bearer key-123');
+});
+
+test('deleteAuthUser throws on a non-2xx response without leaking the key', async () => {
+	const fetchFn = async () => new Response('nope', { status: 500 });
+	await assert.rejects(deleteAuthUser('user-9', { ...config, fetchFn }), (error) => {
+		assert.match(error.message, /500/);
+		assert.doesNotMatch(error.message, /key-123/);
+		return true;
+	});
+});
+
+function fakeDb() {
+	const queries = [];
+	const client = { query: async (sql, params) => { queries.push(sql.trim().split(/\s+/).slice(0, 3).join(' ')); return { rowCount: 2 }; }, release() {} };
+	return { queries, pool: { connect: async () => client } };
+}
+
+const user = { id: 'user-9', email: 'Me@Example.com' };
+
+test('deleteAccount rejects a wrong confirmation email and touches nothing', async () => {
+	const db = fakeDb();
+	const result = await deleteAccount({ user, confirmEmail: 'other@example.com', pool: db.pool, config, deleteUser: async () => { throw new Error('should not run'); } });
+	assert.deepEqual(result, { status: 400, error: 'The email does not match your account.' });
+	assert.deepEqual(db.queries, []);
+});
+
+test('deleteAccount deletes notes, then the auth user, then commits (email match ignores case)', async () => {
+	const db = fakeDb();
+	const deleted = [];
+	const result = await deleteAccount({ user, confirmEmail: ' me@example.com ', pool: db.pool, config, deleteUser: async (id) => { deleted.push(id); } });
+	assert.deepEqual(result, { status: 204 });
+	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'COMMIT']);
+	assert.deepEqual(deleted, ['user-9']);
+});
+
+test('deleteAccount rolls back the notes when the Neon API call fails', async () => {
+	const db = fakeDb();
+	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config, deleteUser: async () => { throw new Error('Neon API returned 500'); } });
+	assert.deepEqual(result, { status: 502, error: 'Could not delete your account. Please try again.' });
+	assert.deepEqual(db.queries, ['BEGIN', 'DELETE FROM notes', 'ROLLBACK']);
+});
+
+test('deleteAccount returns 503 when no API key is configured', async () => {
+	const db = fakeDb();
+	const result = await deleteAccount({ user, confirmEmail: 'me@example.com', pool: db.pool, config: { ...config, apiKey: '' } });
+	assert.deepEqual(result, { status: 503, error: 'Account deletion is not available.' });
+	assert.deepEqual(db.queries, []);
+});

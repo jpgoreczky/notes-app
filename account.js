@@ -1,0 +1,48 @@
+// Account deletion. Managed Neon Auth has no self-service delete-user, so the server
+// deletes the user through the Neon API with a key limited to this project.
+// The key comes from env vars only (NEON_API_KEY) and is never logged.
+const NEON_API = 'https://console.neon.tech/api/v2';
+
+function accountConfig(env = process.env) {
+	return { apiKey: env.NEON_API_KEY || '', projectId: env.NEON_PROJECT_ID || '', branchId: env.NEON_BRANCH_ID || '' };
+}
+
+// Deleting the Neon Auth user also removes all of that user's sessions.
+async function deleteAuthUser(userId, { apiKey, projectId, branchId, fetchFn = fetch }) {
+	const url = `${NEON_API}/projects/${encodeURIComponent(projectId)}/branches/${encodeURIComponent(branchId)}/auth/users/${encodeURIComponent(userId)}`;
+	const response = await fetchFn(url, {
+		method: 'DELETE',
+		headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+		signal: AbortSignal.timeout(10_000)
+	});
+	if (!response.ok) throw new Error(`Neon API returned ${response.status} deleting auth user`);
+}
+
+// Deletes the user's notes and their Neon Auth user. The notes delete is committed
+// only after the Neon API call succeeds, so a failure leaves the account intact.
+async function deleteAccount({ user, confirmEmail, pool, config, deleteUser = (id) => deleteAuthUser(id, config) }) {
+	if (!config.apiKey || !config.projectId || !config.branchId) {
+		return { status: 503, error: 'Account deletion is not available.' };
+	}
+	if (String(confirmEmail || '').trim().toLowerCase() !== user.email.toLowerCase()) {
+		return { status: 400, error: 'The email does not match your account.' };
+	}
+	const client = await pool.connect();
+	try {
+		await client.query('BEGIN');
+		await client.query('DELETE FROM notes WHERE user_id = $1', [user.id]);
+		try {
+			await deleteUser(user.id);
+		} catch (error) {
+			await client.query('ROLLBACK');
+			console.error('Account deletion failed:', error.message);
+			return { status: 502, error: 'Could not delete your account. Please try again.' };
+		}
+		await client.query('COMMIT');
+		return { status: 204 };
+	} finally {
+		client.release();
+	}
+}
+
+module.exports = { accountConfig, deleteAuthUser, deleteAccount };
