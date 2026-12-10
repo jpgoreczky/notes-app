@@ -501,6 +501,32 @@
   }
 }
 
+/* High contrast mode drops backgrounds and shadows, so borders carry the shapes. */
+@layer components {
+  @media (forced-colors: active) {
+    .auth-form,
+    .editor,
+    .note,
+    dialog {
+      border-color: CanvasText;
+    }
+
+    button,
+    .save-button,
+    .danger-button {
+      border-color: ButtonText;
+    }
+
+    .tag {
+      border: 1px solid CanvasText;
+    }
+
+    .page-link[aria-current="page"] {
+      border: 2px solid Highlight;
+    }
+  }
+}
+
 @layer utilities {
   .hidden {
     display: none;
