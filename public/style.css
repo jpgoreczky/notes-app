@@ -43,12 +43,23 @@
   }
 
   input,
-  textarea {
+  textarea,
+  select {
     width: 100%;
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
     font: inherit;
+  }
+
+  :is(input, textarea, select):hover {
+    border-color: var(--color-text-muted);
+  }
+
+  ::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1; /* Firefox fades placeholders by default */
   }
 
   textarea {
@@ -322,14 +333,6 @@
 
   .tag-field {
     flex: 0 1 var(--tag-field-width);
-  }
-
-  .notes-tools select {
-    width: 100%;
-    padding: var(--space-2);
-    border: 1px solid var(--color-border-strong);
-    font: inherit;
-    background: var(--color-surface);
   }
 
   /* Pagination */

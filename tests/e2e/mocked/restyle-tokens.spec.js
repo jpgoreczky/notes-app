@@ -1,44 +1,9 @@
 // US-001 restyle: design tokens, light/dark foundation and cascade layers (API mocked).
 const { test, expect } = require('../fixtures');
-const { mockSession } = require('./mock-api');
+const { VIEWS, openSignedOut, openSignedIn } = require('./restyle-helpers');
 
 // --color-bg in public/tokens.css, as the browser reports it.
 const PAGE_BG = { light: 'rgb(247, 247, 245)', dark: 'rgb(25, 25, 25)' };
-const LONG_USER = { id: 'user-1', email: 'a.very.long.email.address.for.narrow.screens@subdomain.example-company.com' };
-const NOTE = {
-	id: '11111111-1111-4111-8111-111111111111',
-	title: 'A long note title about planning the summer trip, the packing list and everything still left to book',
-	body: 'Pack bags and book the train. '.repeat(12),
-	tags: ['travel', 'planning', 'summer', 'family', 'reminders'],
-	summary: 'Things to pack and book before the trip.',
-	aiGenerated: false,
-	createdAt: '2026-12-01T10:00:00.000Z',
-	updatedAt: '2026-12-01T10:00:00.000Z'
-};
-
-async function openSignedOut(page) {
-	await mockSession(page, null);
-	await page.goto('/');
-	await expect(page.getByRole('form', { name: 'Log in' })).toBeVisible();
-}
-
-async function openSignedIn(page) {
-	await mockSession(page, LONG_USER);
-	await page.route('**/api/tags', (route) => route.fulfill({ json: NOTE.tags }));
-	const notes = [NOTE, { ...NOTE, id: '22222222-2222-4222-8222-222222222222', title: 'Short note', body: 'Short body' }];
-	await page.route('**/api/notes**', (route) => route.fulfill({ json: { notes, page: 5, pageSize: 10, total: 95, totalPages: 10 } }));
-	await page.goto('/?page=5');
-	await expect(page.locator('.note')).toHaveCount(2);
-}
-
-async function openDeleteDialog(page) {
-	await openSignedIn(page);
-	await page.getByRole('banner').getByRole('button', { name: 'Delete account' }).click();
-	await expect(page.getByRole('dialog')).toBeVisible();
-}
-
-const VIEWS = { 'signed out': openSignedOut, 'signed in with notes': openSignedIn, 'delete dialog': openDeleteDialog };
-
 // WCAG contrast of an element's text against its nearest opaque background.
 function textContrast(element) {
 	const parse = (color) => color.match(/[\d.]+/g).map(Number);
