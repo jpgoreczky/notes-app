@@ -85,6 +85,7 @@
       0 1px 3px light-dark(rgb(0 0 0 / 0.08), transparent);
     --focus-ring: 2px solid var(--color-accent);
     --focus-offset: 2px;
+    --opacity-disabled: 0.6;
 
     /* Layout */
     --page-width: 46rem;

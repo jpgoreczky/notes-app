@@ -31,5 +31,40 @@ for (const colorScheme of ['light', 'dark']) {
 			await email.blur();
 			await expect(email).toHaveCSS('border-top-color', await tokenColor(page, '--color-danger'));
 		});
+
+		test('US-003: default, primary, danger and text buttons look different', async ({ page }) => {
+			const color = (name) => tokenColor(page, `--color-${name}`);
+			await openSignedOut(page);
+			const logIn = page.getByRole('button', { name: 'Log in' });
+			await expect(logIn).toHaveCSS('background-color', await color('accent'));
+			await expect(logIn).toHaveCSS('color', await color('on-accent'));
+			await logIn.hover();
+			await expect(logIn).toHaveCSS('background-color', await color('accent-hover'));
+			const signUp = page.getByRole('button', { name: 'Sign up' });
+			await expect(signUp).toHaveCSS('color', await color('accent'));
+			await expect(signUp).toHaveCSS('text-decoration-line', 'none');
+			await signUp.hover();
+			await expect(signUp).toHaveCSS('text-decoration-line', 'underline');
+			const show = page.locator('#sign-in-form .show-password');
+			await expect(show).toHaveCSS('background-color', await color('surface'));
+			await show.click();
+			await expect(show).toHaveCSS('background-color', await color('surface-hover'));
+			await page.mouse.move(0, 0);
+			await expect(show).toHaveCSS('border-top-color', await color('text-muted'));
+
+			await openDeleteDialog(page);
+			const dialog = page.getByRole('dialog');
+			await expect(dialog.getByRole('button', { name: 'Delete account' })).toHaveCSS('background-color', await color('danger'));
+			await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCSS('background-color', await color('surface'));
+			await expect(page.locator('.delete-link').first()).toHaveCSS('color', await color('danger'));
+		});
+
+		test('US-003: a disabled button does not change on hover', async ({ page }) => {
+			await openSignedOut(page);
+			const logIn = page.getByRole('button', { name: 'Log in' });
+			await logIn.evaluate((button) => { button.disabled = true; });
+			await logIn.hover({ force: true });
+			await expect(logIn).toHaveCSS('background-color', await tokenColor(page, '--color-accent'));
+		});
 	});
 }

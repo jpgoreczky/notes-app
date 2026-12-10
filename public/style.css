@@ -97,13 +97,68 @@
   button {
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
-    background: var(--color-surface-hover);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
     cursor: pointer;
     font: inherit;
+    font-weight: var(--weight-medium);
   }
 
-  button:hover {
+  button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+
+  button:active:not(:disabled) {
     background: var(--color-surface-active);
+  }
+
+  button:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
+
+  /* Main action of a form */
+  .save-button {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .save-button:is(:hover, :active):not(:disabled) {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+  }
+
+  .danger-button {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+  }
+
+  .danger-button:is(:hover, :active):not(:disabled) {
+    border-color: var(--color-danger-hover);
+    background: var(--color-danger-hover);
+  }
+
+  /* Buttons that read as links */
+  .text-button,
+  .toggle-link,
+  .edit-link,
+  .delete-link {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-accent);
+  }
+
+  .delete-link {
+    color: var(--color-danger);
+  }
+
+  :is(.text-button, .toggle-link, .edit-link, .delete-link):is(:hover, :active):not(:disabled) {
+    background: none;
+    text-decoration: underline;
   }
 
   .form-buttons {
@@ -155,16 +210,6 @@
     display: none;
   }
 
-  .toggle-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
   .note-summary {
     color: var(--color-text-muted);
   }
@@ -193,14 +238,6 @@
   .note-actions {
     display: flex;
     gap: var(--space-2);
-  }
-
-  .edit-link,
-  .delete-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    text-decoration: underline;
   }
 
   .empty {
@@ -232,7 +269,8 @@
   }
 
   .show-password[aria-pressed="true"] {
-    background: var(--color-surface-active);
+    border-color: var(--color-text-muted);
+    background: var(--color-surface-hover);
   }
 
   .form-error {
@@ -253,18 +291,6 @@
   .auth-switch {
     margin-top: var(--space-5);
     color: var(--color-text-muted);
-  }
-
-  .text-button {
-    border: none;
-    background: none;
-    padding: 0;
-    color: inherit;
-    text-decoration: underline;
-  }
-
-  .text-button:hover {
-    background: none;
   }
 
   #verify-code {
@@ -398,16 +424,6 @@
 
   dialog h1 {
     font-size: var(--text-xl);
-  }
-
-  .danger-button {
-    border-color: var(--color-danger);
-    background: var(--color-danger);
-    color: var(--color-on-danger);
-  }
-
-  .danger-button:hover {
-    background: var(--color-danger-hover);
   }
 }
 
