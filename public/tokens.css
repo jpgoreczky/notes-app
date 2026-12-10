@@ -1,0 +1,110 @@
+/* Design tokens: colours, type, spacing and sizes live here, not in style.css
+   (except border widths, percentages and breakpoints). */
+
+/* Sets the layer order for both files (later layers win), so this file must be linked first. */
+@layer tokens, base, components, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    /* Raw colours: use the semantic tokens below instead */
+    --gray-0: #ffffff;
+    --gray-50: #f7f7f5;
+    --gray-100: #efefec;
+    --gray-200: #e6e6e3;
+    --gray-500: #8f8f8c;
+    --gray-600: #6b6b68;
+    --gray-900: #1f1f1e;
+    --dark-0: #191919;
+    --dark-50: #202020;
+    --dark-100: #2a2a2a;
+    --dark-200: #333333;
+    --dark-500: #7a7a7a;
+    --dark-600: #a3a3a0;
+    --dark-900: #ececea;
+    --blue-50: #eef3fe;
+    --blue-200: #a9c7ff;
+    --blue-300: #8ab4ff;
+    --blue-600: #2563eb;
+    --blue-700: #1d4ed8;
+    --blue-900: #1a2740;
+    --blue-950: #0b1a33;
+
+    /* Semantic colours: light-dark(light, dark) */
+    --color-bg: light-dark(var(--gray-50), var(--dark-0));
+    --color-surface: light-dark(var(--gray-0), var(--dark-50));
+    --color-surface-hover: light-dark(var(--gray-100), var(--dark-100)); /* also the note summary */
+    --color-surface-active: light-dark(var(--gray-200), var(--dark-200)); /* one step past hover: pressed */
+    --color-border: light-dark(var(--gray-200), var(--dark-200)); /* decorative hairlines */
+    --color-border-strong: light-dark(var(--gray-500), var(--dark-500)); /* controls: at least 3:1 on bg and surface, light on bg only just */
+    --color-text: light-dark(var(--gray-900), var(--dark-900));
+    --color-text-muted: light-dark(var(--gray-600), var(--dark-600));
+
+    --color-accent: light-dark(var(--blue-600), var(--blue-300));
+    --color-accent-hover: light-dark(var(--blue-700), var(--blue-200));
+    --color-accent-subtle: light-dark(var(--blue-50), var(--blue-900)); /* tag and current-page tint */
+    --color-on-accent: light-dark(var(--gray-0), var(--blue-950));
+
+    --color-danger: light-dark(#b3261e, #f2766b);
+    --color-danger-hover: light-dark(#8c1d18, #f6998f);
+    --color-on-danger: light-dark(var(--gray-0), #2b0b08);
+    --color-success: light-dark(#1e6b34, #6fcf8a);
+    --color-backdrop: rgb(0 0 0 / 0.4);
+
+    /* Typography */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.375rem;
+    --text-2xl: 1.875rem;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+    --leading-tight: 1.25;
+    --leading-body: 1.5;
+    --tracking-code: 0.35em; /* spreads out the digits of an emailed code */
+
+    /* Spacing (4px base) */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+
+    /* Shape and depth */
+    --radius-sm: 6px; /* tags, buttons that read as links */
+    --radius-md: 8px; /* inputs, buttons, page links, note summary */
+    --radius-lg: 12px; /* cards, dialog */
+    /* light-dark() only accepts colours, so it wraps each shadow's colour, not the whole shadow. */
+    --shadow-card:
+      0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent),
+      0 1px 3px light-dark(rgb(0 0 0 / 0.08), transparent);
+    --focus-ring: 2px solid var(--color-accent);
+    --focus-offset: 2px;
+    --opacity-disabled: 0.6;
+
+    /* Icons: used as masks, so they take the text colour */
+    --icon-size: 1.25rem;
+    --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+    --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18'/%3E%3C/svg%3E");
+
+    /* Layout */
+    --page-width: 46rem;
+    --measure: 65ch; /* longest comfortable line of note text */
+    --form-width: 26.25rem;
+    --dialog-width: 28rem;
+    --search-field-width: 16rem;
+    --tag-field-width: 12rem;
+    --code-field-width: 12ch;
+    --password-toggle-width: 2.75rem; /* 44px, easy to tap */
+    --page-link-min-width: 2.5em;
+    --message-min-height: calc(var(--text-base) * var(--leading-body)); /* one line of body text */
+  }
+}
