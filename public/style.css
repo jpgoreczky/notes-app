@@ -86,6 +86,22 @@
     margin: var(--space-6) auto;
   }
 
+  /* Cards: forms, notes and the dialog */
+  .auth-form,
+  .editor,
+  .note,
+  dialog {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  :is(.auth-form, .editor, .note) > :last-child {
+    margin-bottom: 0;
+  }
+
   .small-title {
     font-size: var(--text-xs);
     color: var(--color-text-muted);
@@ -196,11 +212,6 @@
     display: grid;
     gap: var(--space-4);
     margin-top: var(--space-4);
-  }
-
-  .note {
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
   }
 
   .note p {
@@ -416,9 +427,6 @@
   /* Delete account dialog (Modern Web Guidance: dialog) */
   dialog:modal {
     max-width: var(--dialog-width);
-    padding: var(--space-5);
-    border: 1px solid var(--color-border-strong);
-    background: var(--color-surface);
     overscroll-behavior: contain;
   }
 

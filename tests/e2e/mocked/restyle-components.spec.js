@@ -86,5 +86,21 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(hint).toHaveCSS('font-size', '14px');
 			await expect(hint).toHaveCSS('color', await tokenColor(page, '--color-text-muted'));
 		});
+
+		test('US-005: forms, notes and the dialog are cards', async ({ page }) => {
+			await openSignedOut(page);
+			const surface = await tokenColor(page, '--color-surface');
+			expect(surface).not.toBe(await tokenColor(page, '--color-bg'));
+			const expectCard = async (card) => {
+				await expect(card).toHaveCSS('border-radius', '12px');
+				await expect(card).toHaveCSS('background-color', surface);
+				await expect(card).toHaveCSS('padding', '24px');
+			};
+			await expectCard(page.locator('#sign-in-form'));
+			await openDeleteDialog(page);
+			await expectCard(page.locator('.editor'));
+			await expectCard(page.locator('.note').first());
+			await expectCard(page.getByRole('dialog'));
+		});
 	});
 }
