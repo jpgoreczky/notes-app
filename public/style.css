@@ -485,7 +485,7 @@
 
   /* Delete account dialog (Modern Web Guidance: dialog) */
   dialog:modal {
-    max-width: var(--dialog-width);
+    max-width: min(var(--dialog-width), 100% - 2 * var(--space-4));
     overscroll-behavior: contain;
   }
 
@@ -497,6 +497,7 @@
 
   dialog h1 {
     font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
   }
 }
 

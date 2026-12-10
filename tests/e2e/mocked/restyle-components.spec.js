@@ -148,6 +148,21 @@ for (const colorScheme of ['light', 'dark']) {
 			await other.hover();
 			await expect(other).toHaveCSS('background-color', await tokenColor(page, '--color-surface-hover'));
 		});
+
+		test('US-009: the dialog heading and backdrop use the tokens, with a margin at 390px', async ({ page }, testInfo) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await openDeleteDialog(page);
+			const dialog = page.getByRole('dialog');
+			await expect(dialog).toHaveCSS('border-radius', '12px');
+			await expect(dialog.getByRole('heading')).toHaveCSS('font-size', '22px');
+			await expect(dialog.getByRole('heading')).toHaveCSS('font-weight', '600');
+			const box = await dialog.boundingBox();
+			expect(box.x).toBeGreaterThanOrEqual(16);
+			expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
+			const backdrop = await dialog.evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor);
+			expect(backdrop).toBe(await tokenColor(page, '--color-backdrop'));
+			await page.screenshot({ path: testInfo.outputPath(`dialog-${colorScheme}.png`) });
+		});
 	});
 }
 
