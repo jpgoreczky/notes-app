@@ -1,4 +1,7 @@
-/* Design tokens: the only place for raw design values. Linked before style.css. */
+/* Design tokens: colours, type, spacing and sizes live here, not in style.css
+   (except border widths, percentages and breakpoints). */
+
+/* Sets the layer order for both files (later layers win), so this file must be linked first. */
 @layer tokens, base, components, utilities;
 
 @layer tokens {
@@ -31,10 +34,10 @@
     /* Semantic colours: light-dark(light, dark) */
     --color-bg: light-dark(var(--gray-50), var(--dark-0));
     --color-surface: light-dark(var(--gray-0), var(--dark-50));
-    --color-surface-hover: light-dark(var(--gray-100), var(--dark-100));
+    --color-surface-hover: light-dark(var(--gray-100), var(--dark-100)); /* also the note summary */
     --color-surface-active: light-dark(var(--gray-200), var(--dark-200)); /* one step past hover: pressed */
     --color-border: light-dark(var(--gray-200), var(--dark-200)); /* decorative hairlines */
-    --color-border-strong: light-dark(var(--gray-500), var(--dark-500)); /* controls, at least 3:1 */
+    --color-border-strong: light-dark(var(--gray-500), var(--dark-500)); /* controls: at least 3:1 on bg and surface, light on bg only just */
     --color-text: light-dark(var(--gray-900), var(--dark-900));
     --color-text-muted: light-dark(var(--gray-600), var(--dark-600));
 
@@ -76,8 +79,8 @@
     --space-7: 3rem;
 
     /* Shape and depth */
-    --radius-sm: 6px; /* tags */
-    --radius-md: 8px; /* inputs, buttons, page links */
+    --radius-sm: 6px; /* tags, buttons that read as links */
+    --radius-md: 8px; /* inputs, buttons, page links, note summary */
     --radius-lg: 12px; /* cards, dialog */
     /* light-dark() only accepts colours, so it wraps each shadow's colour, not the whole shadow. */
     --shadow-card:

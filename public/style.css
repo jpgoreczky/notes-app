@@ -1,6 +1,6 @@
 /* Design values and the layer order live in tokens.css. */
 @layer base {
-  /* Boxes whose set width must include padding and border. */
+  /* Padding and border count towards the width of these boxes. */
   input,
   textarea,
   select,
@@ -125,7 +125,8 @@
     color: var(--color-text-muted);
   }
 
-  /* In this layer, not base, so button:hover still competes with the button classes by specificity. */
+  /* Same layer as the button classes, so button:hover and button:active outrank a single class.
+     A variant with its own background needs its own :hover and :active rule. */
   button {
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
@@ -386,7 +387,7 @@
     max-width: var(--code-field-width);
   }
 
-  /* Header: title on the left, account on the right */
+  /* Header: title on the left, account on the right. */
   .site-header {
     display: flex;
     justify-content: space-between;
@@ -396,6 +397,8 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  /* Wide screens: pinned to the top right corner of the page, beside the .page column.
+     At 900px and below there is no room there, so it goes back into the header row. */
   .account {
     display: flex;
     position: absolute;
@@ -413,6 +416,7 @@
     font-size: var(--text-sm);
   }
 
+  /* Needed because display: flex above overrides the hidden attribute. */
   .account[hidden] {
     display: none;
   }
@@ -457,7 +461,7 @@
     flex: 0 1 var(--tag-field-width);
   }
 
-  /* Selects ignore line-height, so fill the row to match the search box. */
+  /* Browsers ignore line-height on drop-down selects, so fill the row to match the search box. */
   .tag-field select {
     height: 100%;
   }
@@ -530,7 +534,8 @@
   }
 }
 
-/* High contrast mode drops backgrounds and shadows, so borders carry the shapes. */
+/* High contrast mode drops backgrounds and shadows, so borders carry the shapes.
+   Tags have no border otherwise, and the current page loses its tint. */
 @layer components {
   @media (forced-colors: active) {
     .auth-form,
