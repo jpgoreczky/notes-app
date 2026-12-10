@@ -66,5 +66,25 @@ for (const colorScheme of ['light', 'dark']) {
 			await logIn.hover({ force: true });
 			await expect(logIn).toHaveCSS('background-color', await tokenColor(page, '--color-accent'));
 		});
+
+		test('US-004: labels, hints and errors have their own style', async ({ page, consoleErrors }) => {
+			consoleErrors.allow(/status of 401/);
+			await openSignedOut(page);
+			await mockAuth(page, { 'sign-in/email': { status: 401, json: { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' } } });
+			const label = page.locator('label[for="sign-in-email"]');
+			await expect(label).toHaveCSS('font-size', '14px');
+			await expect(label).toHaveCSS('font-weight', '500');
+			await page.locator('#sign-in-email').fill('me@example.com');
+			await page.locator('#sign-in-password').fill('wrong-password');
+			await page.getByRole('button', { name: 'Log in' }).click();
+			const error = page.locator('#sign-in-form .form-error');
+			await expect(error).not.toBeEmpty();
+			await expect(error).toHaveCSS('color', await tokenColor(page, '--color-danger'));
+			await expect(error).toHaveCSS('font-size', '14px');
+			await page.getByRole('button', { name: 'Sign up' }).click();
+			const hint = page.locator('#sign-up-password-hint');
+			await expect(hint).toHaveCSS('font-size', '14px');
+			await expect(hint).toHaveCSS('color', await tokenColor(page, '--color-text-muted'));
+		});
 	});
 }

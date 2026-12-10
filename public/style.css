@@ -30,7 +30,9 @@
 
   label {
     display: block;
-    margin: var(--space-3) 0 var(--space-1);
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
   }
 
   /* Browsers give these their own text colour, so they don't inherit the body's. */
@@ -171,6 +173,7 @@
   .message {
     min-height: var(--message-min-height);
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 
   .notes-section {
@@ -277,11 +280,13 @@
     min-height: var(--message-min-height);
     margin: var(--space-3) 0 0;
     color: var(--color-danger);
+    font-size: var(--text-sm);
   }
 
   .form-status {
     margin: var(--space-3) 0 0;
     color: var(--color-success);
+    font-size: var(--text-sm);
   }
 
   .form-status:empty {
@@ -291,6 +296,7 @@
   .auth-switch {
     margin-top: var(--space-5);
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 
   #verify-code {
