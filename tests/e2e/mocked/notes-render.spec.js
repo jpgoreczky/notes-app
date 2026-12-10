@@ -55,12 +55,14 @@ test('Read more toggles a long note and updates aria-expanded', async ({ page })
 	await page.goto('/');
 	const toggle = page.locator('.note').nth(1).getByRole('button', { name: 'Read more' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('.note').nth(1).locator('.body-full')).toBeHidden();
 	await toggle.click();
 	const less = page.locator('.note').nth(1).getByRole('button', { name: 'Show less' });
 	await expect(less).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.locator('.note').nth(1).locator('.body-full')).toBeVisible();
 	await less.click();
 	await expect(page.locator('.note').nth(1).getByRole('button', { name: 'Read more' })).toBeVisible();
+	await expect(page.locator('.note').nth(1).locator('.body-full')).toBeHidden();
 });
 
 test('Edit loads the note into the form', async ({ page }) => {

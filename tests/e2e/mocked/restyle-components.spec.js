@@ -13,6 +13,8 @@ for (const colorScheme of ['light', 'dark']) {
 			for (const field of [title, page.locator('#body'), page.locator('#search-tag')]) {
 				await expect(field).toHaveCSS('border-radius', '8px');
 				await expect(field).toHaveCSS('background-color', await tokenColor(page, '--color-surface'));
+				await page.mouse.move(0, 0);
+				await expect(field).toHaveCSS('border-top-color', await tokenColor(page, '--color-border-strong'));
 				await field.hover();
 				await expect(field).toHaveCSS('border-top-color', await tokenColor(page, '--color-text-muted'));
 			}
@@ -89,6 +91,8 @@ for (const colorScheme of ['light', 'dark']) {
 				await expect(card).toHaveCSS('border-radius', '12px');
 				await expect(card).toHaveCSS('background-color', surface);
 				await expect(card).toHaveCSS('padding', '24px');
+				await expect(card).toHaveCSS('border-top', `1px solid ${await tokenColor(page, '--color-border')}`);
+				await expect(card).not.toHaveCSS('box-shadow', 'none');
 			};
 			await expectCard(page.locator('#sign-in-form'));
 			await openDeleteDialog(page);
@@ -174,10 +178,83 @@ for (const colorScheme of ['light', 'dark']) {
 			}
 			expect(failing).toEqual([]);
 		});
+
+		test('colours that carry meaning differ from each other', async ({ page }) => {
+			await openSignedOut(page);
+			const pairs = [
+				['danger', 'accent'], ['danger', 'success'], ['accent', 'text'], ['text-muted', 'text'],
+				['accent-hover', 'accent'], ['danger-hover', 'danger'],
+				['surface-hover', 'surface'], ['surface-active', 'surface-hover'], ['accent-subtle', 'surface'],
+				['border', 'surface'], ['surface', 'bg']
+			];
+			const same = [];
+			for (const [a, b] of pairs) {
+				if (await tokenColor(page, `--color-${a}`) === await tokenColor(page, `--color-${b}`)) same.push(`${a} = ${b}`);
+			}
+			expect(same).toEqual([]);
+			expect(await tokenColor(page, '--color-backdrop')).toBe('rgba(0, 0, 0, 0.4)');
+		});
+
+		test('every kind of button and link shows the focus ring', async ({ page }) => {
+			await openSignedIn(page);
+			const ring = `2px solid ${await tokenColor(page, '--color-accent')}`;
+			const expectRing = async (target) => {
+				await target.focus();
+				// focus() alone is not keyboard focus, so leave with Tab and come back.
+				await page.keyboard.press('Tab');
+				await page.keyboard.press('Shift+Tab');
+				await expect(target).toBeFocused();
+				await expect(target).toHaveCSS('outline', ring);
+			};
+			for (const selector of ['#sign-out', '.save-button', '.toggle-link', '.edit-link', '.delete-link', '.page-link[href]']) {
+				await expectRing(page.locator(selector).filter({ visible: true }).first());
+			}
+			await openSignedOut(page);
+			await expectRing(page.locator('#sign-in-form .show-password'));
+			await expectRing(page.locator('#sign-in-form .text-button').first());
+		});
+
+		test('default and danger buttons respond to hover, press and disabled', async ({ page }) => {
+			const color = (name) => tokenColor(page, `--color-${name}`);
+			await openDeleteDialog(page);
+			const dialog = page.getByRole('dialog');
+			const cancel = dialog.getByRole('button', { name: 'Cancel' });
+			await cancel.hover();
+			await expect(cancel).toHaveCSS('background-color', await color('surface-hover'));
+			await page.mouse.down();
+			await expect(cancel).toHaveCSS('background-color', await color('surface-active'));
+			await page.mouse.move(0, 0);
+			await page.mouse.up();
+			const confirm = dialog.getByRole('button', { name: 'Delete account' });
+			await confirm.hover();
+			await expect(confirm).toHaveCSS('background-color', await color('danger-hover'));
+			await confirm.evaluate((button) => { button.disabled = true; });
+			await expect(confirm).toHaveCSS('opacity', '0.6');
+		});
+
+		test('Edit and Read more look like links', async ({ page }) => {
+			await openSignedIn(page);
+			for (const selector of ['.edit-link', '.toggle-link']) {
+				const button = page.locator(selector).first();
+				await expect(button).toHaveCSS('color', await tokenColor(page, '--color-accent'));
+				await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+				await expect(button).toHaveCSS('border-top-width', '0px');
+			}
+		});
+
+		test('Previous looks disabled on the first page', async ({ page }) => {
+			await openSignedIn(page, {}, { page: 1 });
+			const previous = page.getByRole('link', { name: 'Previous page' });
+			await expect(previous).toHaveCSS('border-top-style', 'dashed');
+			await expect(previous).toHaveCSS('color', await tokenColor(page, '--color-text-muted'));
+			await previous.hover();
+			await expect(previous).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		});
 	});
 }
 
-// openSignedIn uses a very long email, the case that used to cover the title.
+// openSignedIn uses a very long email, the case most likely to reach the title.
+// The widths include both sides of the 600px and 900px breakpoints.
 for (const width of [320, 390, 600, 601, 700, 768, 899, 900, 901, 1024, 1280]) {
 	test(`the account bar does not cover the title at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
@@ -227,9 +304,11 @@ test('a long email on the verify screen wraps at 390px', async ({ page, consoleE
 	expect(await overflow()).toBe(0);
 	await verify.getByRole('button', { name: 'Resend code' }).click();
 	await expect(verify.getByRole('status')).toContainText(LONG_USER.email);
+	await expect(verify.getByRole('status')).toHaveCSS('color', await tokenColor(page, '--color-success'));
 	expect(await overflow()).toBe(0);
 });
 
+// No screenshot call needed: playwright.config.js saves a full-page one after every test.
 const MODES = { light: { colorScheme: 'light' }, dark: { colorScheme: 'dark' }, 'forced colors': { forcedColors: 'active' } };
 for (const [mode, options] of Object.entries(MODES)) {
 	for (const [name, open] of Object.entries(VIEWS)) {
@@ -319,4 +398,23 @@ test('a long tag in the saved message wraps at 320px', async ({ page }) => {
 	await page.getByRole('button', { name: 'Save note' }).click();
 	await expect(page.locator('#message')).toContainText(tag);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('fonts, text widths and box widths', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await openSignedOut(page);
+	await expect(page.locator('body')).toHaveCSS('font-family', /system-ui/);
+	await expect(page.locator('#verify-code')).toHaveCSS('font-family', /monospace/);
+	expect(await page.locator('#verify-code').evaluate((el) => parseFloat(getComputedStyle(el).letterSpacing))).toBeCloseTo(22 * 0.35, 1);
+	expect((await page.locator('#sign-in-form').boundingBox()).width).toBe(420);
+
+	await openDeleteDialog(page);
+	expect((await page.locator('.page').boundingBox()).width).toBe(736);
+	expect((await page.getByRole('dialog').boundingBox()).width).toBeLessThanOrEqual(448);
+	const note = page.locator('.note').first();
+	await expect(note.locator('.body-preview')).toHaveCSS('white-space', 'pre-wrap');
+	await expect(note.locator('.body-preview')).not.toHaveCSS('max-width', 'none');
+	await expect(note.locator('.tag').first()).toHaveCSS('font-size', '12px');
+	await expect(note.locator('.tag').first()).toHaveCSS('font-weight', '500');
+	await expect(note.locator('.note-footer')).toHaveCSS('border-top-style', 'solid');
 });

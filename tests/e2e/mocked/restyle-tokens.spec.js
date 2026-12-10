@@ -4,7 +4,7 @@ const { VIEWS, openSignedOut, openSignedIn, tokenColor, contrast } = require('./
 
 // --color-bg in public/tokens.css, as the browser reports it.
 const PAGE_BG = { light: 'rgb(247, 247, 245)', dark: 'rgb(25, 25, 25)' };
-// An element's text colour and its nearest opaque background.
+// An element's text colour and its nearest background that isn't fully transparent.
 function textColors(element) {
 	const transparent = (color) => Number(color.match(/[\d.]+/g)[3]) === 0;
 	let node = element;

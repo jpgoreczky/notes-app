@@ -57,6 +57,8 @@ test('a 401 when deleting a note returns to the login form', async ({ page, cons
 	const session = await mockSession(page);
 	page.on('dialog', (dialog) => dialog.accept());
 	await page.goto('/');
+	// Let the page load signed in before the session ends.
+	await expect(page.locator('#notes-list').getByRole('button', { name: 'Delete' })).toBeVisible();
 	session.user = null;
 	await page.locator('#notes-list').getByRole('button', { name: 'Delete' }).click();
 	await expectLoginForm(page);
