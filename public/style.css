@@ -74,7 +74,7 @@
   }
 
   /* Errors only after the user has interacted (see Modern Web Guidance: forms). */
-  input:user-invalid {
+  :is(input, textarea, select):user-invalid {
     border-color: var(--color-danger);
   }
 
@@ -204,6 +204,7 @@
     min-height: var(--message-min-height);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+    overflow-wrap: anywhere;
   }
 
   .notes-section {

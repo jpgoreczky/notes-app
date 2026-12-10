@@ -1,7 +1,7 @@
 // Restyle: each component uses the design tokens, in light and dark (API mocked).
 const { test, expect } = require('../fixtures');
 const { mockAuth } = require('./mock-api');
-const { LONG_USER, VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast } = require('./restyle-helpers');
+const { LONG_USER, NOTE, VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast } = require('./restyle-helpers');
 
 for (const colorScheme of ['light', 'dark']) {
 	test.describe(`${colorScheme} mode`, () => {
@@ -295,4 +295,28 @@ test('the show password icon changes when the password is visible', async ({ pag
 	expect(shown).not.toBe(hidden);
 	await toggle.click();
 	expect(await icon()).toBe(hidden);
+});
+
+test('an empty required note turns red like the title', async ({ page }) => {
+	await openSignedIn(page);
+	for (const field of [page.locator('#title'), page.locator('#body')]) {
+		await field.fill('something');
+		await field.fill('');
+		await field.blur();
+		await expect(field).toHaveCSS('border-top-color', await tokenColor(page, '--color-danger'));
+	}
+});
+
+test('a long tag in the saved message wraps at 320px', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await openSignedIn(page);
+	const tag = 'x'.repeat(60);
+	await page.route('**/api/notes', (route) => (route.request().method() === 'POST'
+		? route.fulfill({ status: 201, json: { ...NOTE, tags: [tag] } })
+		: route.fallback()));
+	await page.locator('#title').fill('Title');
+	await page.locator('#body').fill('Body');
+	await page.getByRole('button', { name: 'Save note' }).click();
+	await expect(page.locator('#message')).toContainText(tag);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
