@@ -7,7 +7,7 @@ for (const colorScheme of ['light', 'dark']) {
 	test.describe(`${colorScheme} mode`, () => {
 		test.use({ colorScheme });
 
-		test('US-002: fields have rounded corners, a hover border, an accent focus ring and muted placeholders', async ({ page }) => {
+		test('fields have rounded corners, a hover border, an accent focus ring and muted placeholders', async ({ page }) => {
 			await openSignedIn(page);
 			const title = page.getByLabel('Title');
 			for (const field of [title, page.locator('#body'), page.locator('#search-tag')]) {
@@ -24,7 +24,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(title).toHaveCSS('outline', `2px solid ${await tokenColor(page, '--color-accent')}`);
 		});
 
-		test('US-002: a field left invalid gets the danger border', async ({ page }) => {
+		test('a field left invalid gets the danger border', async ({ page }) => {
 			await openSignedOut(page);
 			const email = page.locator('#sign-in-email');
 			await email.fill('not an email');
@@ -32,7 +32,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(email).toHaveCSS('border-top-color', await tokenColor(page, '--color-danger'));
 		});
 
-		test('US-003: default, primary, danger and text buttons look different', async ({ page }) => {
+		test('default, primary, danger and text buttons look different', async ({ page }) => {
 			const color = (name) => tokenColor(page, `--color-${name}`);
 			await openSignedOut(page);
 			const logIn = page.getByRole('button', { name: 'Log in' });
@@ -59,7 +59,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(page.locator('.delete-link').first()).toHaveCSS('color', await color('danger'));
 		});
 
-		test('US-003: a disabled button does not change on hover', async ({ page }) => {
+		test('a disabled button does not change on hover', async ({ page }) => {
 			await openSignedOut(page);
 			const logIn = page.getByRole('button', { name: 'Log in' });
 			await logIn.evaluate((button) => { button.disabled = true; });
@@ -67,7 +67,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(logIn).toHaveCSS('background-color', await tokenColor(page, '--color-accent'));
 		});
 
-		test('US-004: labels, hints and errors have their own style', async ({ page, consoleErrors }) => {
+		test('labels, hints and errors have their own style', async ({ page, consoleErrors }) => {
 			consoleErrors.allow(/status of 401/);
 			await openSignedOut(page);
 			await mockAuth(page, { 'sign-in/email': { status: 401, json: { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' } } });
@@ -87,7 +87,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(hint).toHaveCSS('color', await tokenColor(page, '--color-text-muted'));
 		});
 
-		test('US-005: forms, notes and the dialog are cards', async ({ page }) => {
+		test('forms, notes and the dialog are cards', async ({ page }) => {
 			await openSignedOut(page);
 			const surface = await tokenColor(page, '--color-surface');
 			expect(surface).not.toBe(await tokenColor(page, '--color-bg'));
@@ -103,7 +103,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expectCard(page.getByRole('dialog'));
 		});
 
-		test('US-006: header type sizes and compact account bar', async ({ page }) => {
+		test('header type sizes and compact account bar', async ({ page }) => {
 			await openSignedIn(page);
 			const title = page.getByRole('heading', { name: 'Notes', exact: true, level: 1 });
 			await expect(title).toHaveCSS('font-size', '30px');
@@ -113,7 +113,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(page.locator('#sign-out')).toHaveCSS('font-size', '14px');
 		});
 
-		test('US-007: note title, tags, date and section headings have a clear order', async ({ page }) => {
+		test('note title, tags, date and section headings have a clear order', async ({ page }) => {
 			await openSignedIn(page);
 			const note = page.locator('.note').first();
 			await expect(note.locator('h3')).toHaveCSS('font-size', '18px');
@@ -128,7 +128,7 @@ for (const colorScheme of ['light', 'dark']) {
 			}
 		});
 
-		test('US-008: search controls line up and the current page stands out', async ({ page }) => {
+		test('search controls line up and the current page stands out', async ({ page }) => {
 			await openSignedIn(page);
 			const search = page.getByRole('search');
 			const boxes = await Promise.all([search.locator('input'), search.locator('select'), search.locator('button')].map((el) => el.boundingBox()));
@@ -149,7 +149,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(other).toHaveCSS('background-color', await tokenColor(page, '--color-surface-hover'));
 		});
 
-		test('US-009: the dialog heading and backdrop use the tokens, with a margin at 390px', async ({ page }) => {
+		test('the dialog heading and backdrop use the tokens, with a margin at 390px', async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await openDeleteDialog(page);
 			const dialog = page.getByRole('dialog');
@@ -163,7 +163,7 @@ for (const colorScheme of ['light', 'dark']) {
 			expect(backdrop).toBe(await tokenColor(page, '--color-backdrop'));
 		});
 
-		test('US-010: colour pairs meet WCAG AA', async ({ page }) => {
+		test('colour pairs meet WCAG AA', async ({ page }) => {
 			await openSignedOut(page);
 			const pairs = [
 				...['text', 'text-muted', 'accent', 'danger', 'success'].flatMap((name) => [[name, 'bg', 4.5], [name, 'surface', 4.5]]),
@@ -185,7 +185,7 @@ for (const colorScheme of ['light', 'dark']) {
 
 // openSignedIn uses a very long email, the case that used to cover the title.
 for (const width of [320, 390, 600, 601, 700, 768, 899, 900, 901, 1024, 1280]) {
-	test(`US-006: the account bar does not cover the title at ${width}px`, async ({ page }) => {
+	test(`the account bar does not cover the title at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
 		await openSignedIn(page);
 		const covered = await page.evaluate(() => {
@@ -205,7 +205,7 @@ for (const width of [320, 390, 600, 601, 700, 768, 899, 900, 901, 1024, 1280]) {
 	});
 }
 
-test('US-007: long words in a note wrap at 390px', async ({ page }) => {
+test('long words in a note wrap at 390px', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const word = 'x'.repeat(90);
 	await openSignedIn(page, { title: word, body: word, summary: word, tags: [word] });
@@ -214,7 +214,7 @@ test('US-007: long words in a note wrap at 390px', async ({ page }) => {
 	expect(note[0]).toBe(note[1]);
 });
 
-test('US-005: a long email on the verify screen wraps at 390px', async ({ page, consoleErrors }) => {
+test('a long email on the verify screen wraps at 390px', async ({ page, consoleErrors }) => {
 	consoleErrors.allow(/status of 403/);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await openSignedOut(page);
@@ -246,7 +246,7 @@ for (const [mode, options] of Object.entries(MODES)) {
 	}
 }
 
-test('US-010: forced colors keeps borders on cards, buttons, tags and the current page', async ({ page }) => {
+test('forced colors keeps borders on cards, buttons, tags and the current page', async ({ page }) => {
 	await page.emulateMedia({ forcedColors: 'active' });
 	await openDeleteDialog(page);
 	const system = (name) => page.evaluate((color) => {
