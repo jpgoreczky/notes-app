@@ -102,5 +102,37 @@ for (const colorScheme of ['light', 'dark']) {
 			await expectCard(page.locator('.note').first());
 			await expectCard(page.getByRole('dialog'));
 		});
+
+		test('US-006: header type sizes and compact account bar', async ({ page }) => {
+			await openSignedIn(page);
+			const title = page.getByRole('heading', { name: 'Notes', exact: true, level: 1 });
+			await expect(title).toHaveCSS('font-size', '30px');
+			await expect(title).toHaveCSS('font-weight', '600');
+			await expect(page.getByText('My little notebook', { exact: true })).toHaveCSS('font-size', '12px');
+			await expect(page.locator('#account-email')).toHaveCSS('font-size', '14px');
+			await expect(page.locator('#sign-out')).toHaveCSS('font-size', '14px');
+		});
+	});
+}
+
+// openSignedIn uses a very long email, the case that used to cover the title.
+for (const width of [320, 390, 600, 601, 700, 768, 899, 900, 901, 1024, 1280]) {
+	test(`US-006: the account bar does not cover the title at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await openSignedIn(page);
+		const covered = await page.evaluate(() => {
+			// Real text boxes, since the blocks themselves are wider than their text.
+			const boxes = (element) => {
+				const range = document.createRange();
+				range.selectNodeContents(element);
+				return [...range.getClientRects()];
+			};
+			const header = [...document.querySelectorAll('.small-title, .site-header h1, .intro')].flatMap(boxes);
+			const account = [...document.querySelector('#account').children].map((el) => el.getBoundingClientRect());
+			return account.some((a) => header.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+		});
+		expect(covered).toBe(false);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+		await expect(page.locator('#account')).toHaveCSS('position', width > 900 ? 'absolute' : 'static');
 	});
 }

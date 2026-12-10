@@ -103,11 +103,20 @@
   }
 
   .small-title {
+    margin: 0 0 var(--space-1);
     font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
     color: var(--color-text-muted);
   }
 
+  .site-header h1 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+  }
+
   .intro {
+    margin: 0 0 var(--space-5);
     color: var(--color-text-muted);
   }
 
@@ -333,9 +342,15 @@
     justify-content: flex-end;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
     top: var(--space-4);
     right: var(--space-4);
+    max-width: 50%; /* a long email wraps instead of reaching the title */
+  }
+
+  .account button {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
   }
 
   .account[hidden] {
@@ -344,10 +359,18 @@
 
   .account-email {
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: end;
     overflow-wrap: anywhere;
   }
 
-  /* var() doesn't work in media queries, so this breakpoint stays raw. */
+  /* var() doesn't work in media queries, so these breakpoints stay raw. */
+  @media (max-width: 900px) {
+    .account {
+      position: static;
+    }
+  }
+
   @media (max-width: 600px) {
     .note-footer {
       display: block;
@@ -355,10 +378,6 @@
 
     .note-actions {
       margin-top: var(--space-2);
-    }
-
-    .account {
-      position: static;
     }
   }
 
