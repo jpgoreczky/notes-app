@@ -112,6 +112,21 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(page.locator('#account-email')).toHaveCSS('font-size', '14px');
 			await expect(page.locator('#sign-out')).toHaveCSS('font-size', '14px');
 		});
+
+		test('US-007: note title, tags, date and section headings have a clear order', async ({ page }) => {
+			await openSignedIn(page);
+			const note = page.locator('.note').first();
+			await expect(note.locator('h3')).toHaveCSS('font-size', '18px');
+			await expect(note.locator('h3')).toHaveCSS('font-weight', '600');
+			await expect(note.locator('.tag').first()).toHaveCSS('background-color', await tokenColor(page, '--color-accent-subtle'));
+			await expect(note.locator('.tag').first()).toHaveCSS('color', await tokenColor(page, '--color-accent'));
+			await expect(note.locator('.note-date')).toHaveCSS('font-size', '14px');
+			await expect(note.locator('.note-summary')).toHaveCSS('background-color', await tokenColor(page, '--color-surface-hover'));
+			for (const heading of [page.locator('#form-title'), page.locator('#notes-heading')]) {
+				await expect(heading).toHaveCSS('font-size', '22px');
+				await expect(heading).toHaveCSS('font-weight', '600');
+			}
+		});
 	});
 }
 
@@ -136,3 +151,12 @@ for (const width of [320, 390, 600, 601, 700, 768, 899, 900, 901, 1024, 1280]) {
 		await expect(page.locator('#account')).toHaveCSS('position', width > 900 ? 'absolute' : 'static');
 	});
 }
+
+test('US-007: long words in a note wrap at 390px', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const word = 'x'.repeat(90);
+	await openSignedIn(page, { title: word, body: word, summary: word, tags: [word] });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+	const note = await page.locator('.note').first().evaluate((el) => [el.scrollWidth, el.clientWidth]);
+	expect(note[0]).toBe(note[1]);
+});

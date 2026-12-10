@@ -20,10 +20,10 @@ async function openSignedOut(page) {
 	await expect(page.getByRole('form', { name: 'Log in' })).toBeVisible();
 }
 
-async function openSignedIn(page) {
+async function openSignedIn(page, changes = {}) {
 	await mockSession(page, LONG_USER);
 	await page.route('**/api/tags', (route) => route.fulfill({ json: NOTE.tags }));
-	const notes = [NOTE, { ...NOTE, id: '22222222-2222-4222-8222-222222222222', title: 'Short note', body: 'Short body' }];
+	const notes = [{ ...NOTE, ...changes }, { ...NOTE, id: '22222222-2222-4222-8222-222222222222', title: 'Short note', body: 'Short body' }];
 	await page.route('**/api/notes**', (route) => route.fulfill({ json: { notes, page: 5, pageSize: 10, total: 95, totalPages: 10 } }));
 	await page.goto('/?page=5');
 	await expect(page.locator('.note')).toHaveCount(2);

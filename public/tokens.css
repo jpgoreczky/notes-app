@@ -89,6 +89,7 @@
 
     /* Layout */
     --page-width: 46rem;
+    --measure: 65ch; /* longest comfortable line of note text */
     --form-width: 26.25rem;
     --dialog-width: 28rem;
     --search-field-width: 16rem;
