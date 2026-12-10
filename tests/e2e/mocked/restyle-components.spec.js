@@ -127,6 +127,27 @@ for (const colorScheme of ['light', 'dark']) {
 				await expect(heading).toHaveCSS('font-weight', '600');
 			}
 		});
+
+		test('US-008: search controls line up and the current page stands out', async ({ page }) => {
+			await openSignedIn(page);
+			const search = page.getByRole('search');
+			const boxes = await Promise.all([search.locator('input'), search.locator('select'), search.locator('button')].map((el) => el.boundingBox()));
+			for (const box of boxes) {
+				expect(box.height).toBeCloseTo(boxes[0].height, 0);
+				expect(box.y).toBeCloseTo(boxes[0].y, 0);
+			}
+			const nav = page.getByRole('navigation', { name: 'Pagination' });
+			const current = nav.getByRole('link', { name: 'Page 5' });
+			await expect(current).toHaveCSS('border-top-color', await tokenColor(page, '--color-accent'));
+			await expect(current).toHaveCSS('font-weight', '700');
+			await expect(current).toHaveCSS('text-decoration-line', 'underline');
+			await expect(current).toHaveCSS('border-radius', '8px');
+			await current.hover();
+			await expect(current).toHaveCSS('background-color', await tokenColor(page, '--color-accent-subtle'));
+			const other = nav.getByRole('link', { name: 'Page 4' });
+			await other.hover();
+			await expect(other).toHaveCSS('background-color', await tokenColor(page, '--color-surface-hover'));
+		});
 	});
 }
 

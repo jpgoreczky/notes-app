@@ -213,6 +213,8 @@
   .notes-heading {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: var(--space-4);
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -426,6 +428,11 @@
     flex: 0 1 var(--tag-field-width);
   }
 
+  /* Selects ignore line-height, so fill the row to match the search box. */
+  .tag-field select {
+    height: 100%;
+  }
+
   /* Pagination */
   .pagination ul {
     display: flex;
@@ -441,23 +448,27 @@
     min-width: var(--page-link-min-width);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
     color: var(--color-text);
     text-align: center;
     text-decoration: none;
   }
 
-  .page-link[href]:hover {
+  .page-link[href]:not([aria-current]):hover {
     background: var(--color-surface-hover);
   }
 
-  /* Current page: bold, thick dark border and underline, not color alone. */
+  /* Current page: bold and underlined, not color alone. */
   .page-link[aria-current="page"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent-subtle);
     font-weight: var(--weight-bold);
-    border: 2px solid var(--color-text);
     text-decoration: underline;
   }
 
   .page-link[aria-disabled="true"] {
+    background: none;
     color: var(--color-text-muted);
     border-style: dashed;
     cursor: default;
