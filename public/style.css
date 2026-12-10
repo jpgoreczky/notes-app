@@ -1,395 +1,428 @@
-* {
-  box-sizing: border-box;
-}
+/* Design values and the layer order live in tokens.css. */
+@layer base {
+  /* Boxes whose set width must include padding and border. */
+  input,
+  textarea,
+  select,
+  button,
+  dialog,
+  .page,
+  .auth-form,
+  .editor,
+  .note,
+  .page-link {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #222;
-}
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-body);
+  }
 
-.page {
-  width: 90%;
-  max-width: 800px;
-  margin: 30px auto;
-}
+  h1, h2, h3 {
+    margin-top: 0;
+    line-height: var(--leading-tight);
+  }
 
-header {
-  border-bottom: 1px solid #ccc;
-  margin-bottom: 25px;
-}
-
-h1, h2, h3 {
-  margin-top: 0;
-}
-
-.small-title {
-  font-size: 12px;
-  color: #666;
-}
-
-.intro {
-  color: #666;
-}
-
-label {
-  display: block;
-  margin: 12px 0 5px;
-}
-
-input,
-textarea {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #aaa;
-  font: inherit;
-}
-
-textarea {
-  resize: vertical;
-}
-
-button {
-  padding: 8px 12px;
-  border: 1px solid #888;
-  background: #eee;
-  cursor: pointer;
-  font: inherit;
-}
-
-button:hover {
-  background: #ddd;
-}
-
-.form-buttons {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 15px;
-}
-
-.message {
-  min-height: 18px;
-  color: #555;
-}
-
-.summary {
-  padding: 10px;
-  border: 1px solid #ccc;
-}
-
-.hidden {
-  display: none;
-}
-
-.notes-section {
-  margin-top: 35px;
-}
-
-.notes-heading {
-  display: flex;
-  justify-content: space-between;
-  border-bottom: 1px solid #ccc;
-}
-
-#note-count,
-.note-date {
-  color: #666;
-  font-size: 13px;
-}
-
-.notes-list {
-  display: grid;
-  gap: 15px;
-  margin-top: 15px;
-}
-
-.note {
-  padding: 15px;
-  border: 1px solid #ccc;
-}
-
-.note p {
-  white-space: pre-wrap;
-  line-height: 1.4;
-}
-
-.note-body.collapsed .body-full,
-.note-body:not(.collapsed) .body-preview {
-  display: none;
-}
-
-.toggle-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.note-summary {
-  color: #555;
-}
-
-.tags {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.tag {
-  padding: 3px 6px;
-  background: #eee;
-  font-size: 12px;
-}
-
-.note-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #eee;
-}
-
-.note-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.edit-link,
-.delete-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-}
-
-.empty {
-  color: #666;
-}
-
-@media (max-width: 600px) {
-  .note-footer {
+  label {
     display: block;
+    margin: var(--space-3) 0 var(--space-1);
+  }
+
+  /* Browsers give these their own text colour, so they don't inherit the body's. */
+  input,
+  textarea,
+  select,
+  button,
+  dialog {
+    color: var(--color-text);
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    font: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  /* Errors only after the user has interacted (see Modern Web Guidance: forms). */
+  input:user-invalid {
+    border-color: var(--color-danger);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+@layer components {
+  .page {
+    width: 90%;
+    max-width: var(--page-width);
+    margin: var(--space-6) auto;
+  }
+
+  .small-title {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .intro {
+    color: var(--color-text-muted);
+  }
+
+  /* In this layer, not base, so button:hover still competes with the button classes by specificity. */
+  button {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-hover);
+    cursor: pointer;
+    font: inherit;
+  }
+
+  button:hover {
+    background: var(--color-surface-active);
+  }
+
+  .form-buttons {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+  }
+
+  .message {
+    min-height: var(--message-min-height);
+    color: var(--color-text-muted);
+  }
+
+  .notes-section {
+    margin-top: var(--space-6);
+  }
+
+  .notes-heading {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  #note-count,
+  .note-date {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .notes-list {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .note {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+  }
+
+  .note p {
+    white-space: pre-wrap;
+    line-height: var(--leading-body);
+  }
+
+  .note-body.collapsed .body-full,
+  .note-body:not(.collapsed) .body-preview {
+    display: none;
+  }
+
+  .toggle-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .note-summary {
+    color: var(--color-text-muted);
+  }
+
+  .tags {
+    display: flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface-hover);
+    font-size: var(--text-xs);
+  }
+
+  .note-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
   }
 
   .note-actions {
-    margin-top: 8px;
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .edit-link,
+  .delete-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+  }
+
+  .empty {
+    color: var(--color-text-muted);
+  }
+
+  /* Signed-out views */
+  .auth-form {
+    max-width: var(--form-width);
+  }
+
+  .field-hint {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .password-field {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .password-field input {
+    flex: 1;
+  }
+
+  .show-password {
+    white-space: nowrap;
+  }
+
+  .show-password[aria-pressed="true"] {
+    background: var(--color-surface-active);
+  }
+
+  .form-error {
+    min-height: var(--message-min-height);
+    margin: var(--space-3) 0 0;
+    color: var(--color-danger);
+  }
+
+  .form-status {
+    margin: var(--space-3) 0 0;
+    color: var(--color-success);
+  }
+
+  .form-status:empty {
+    display: none;
+  }
+
+  .auth-switch {
+    margin-top: var(--space-5);
+    color: var(--color-text-muted);
+  }
+
+  .text-button {
+    border: none;
+    background: none;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .text-button:hover {
+    background: none;
+  }
+
+  #verify-code {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    letter-spacing: var(--tracking-code);
+    max-width: var(--code-field-width);
+  }
+
+  /* Header: title on the left, account on the right */
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .account {
+    display: flex;
+    position: absolute;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .account[hidden] {
+    display: none;
+  }
+
+  .account-email {
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* var() doesn't work in media queries, so this breakpoint stays raw. */
+  @media (max-width: 600px) {
+    .note-footer {
+      display: block;
+    }
+
+    .note-actions {
+      margin-top: var(--space-2);
+    }
+
+    .account {
+      position: static;
+    }
+  }
+
+  /* Search row: field, tag, button on one line; wraps on narrow screens. */
+  .notes-tools form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .search-field {
+    flex: 1 1 var(--search-field-width);
+  }
+
+  .tag-field {
+    flex: 0 1 var(--tag-field-width);
+  }
+
+  .notes-tools select {
+    width: 100%;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    font: inherit;
+    background: var(--color-surface);
+  }
+
+  /* Pagination */
+  .pagination ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    margin: var(--space-5) 0;
+    list-style: none;
+  }
+
+  .page-link {
+    display: inline-block;
+    min-width: var(--page-link-min-width);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .page-link[href]:hover {
+    background: var(--color-surface-hover);
+  }
+
+  /* Current page: bold, thick dark border and underline, not color alone. */
+  .page-link[aria-current="page"] {
+    font-weight: var(--weight-bold);
+    border: 2px solid var(--color-text);
+    text-decoration: underline;
+  }
+
+  .page-link[aria-disabled="true"] {
+    color: var(--color-text-muted);
+    border-style: dashed;
+    cursor: default;
+  }
+
+  .page-gap {
+    padding: var(--space-2) var(--space-1);
+    color: var(--color-text-muted);
+  }
+
+  #notes-heading:focus-visible {
+    outline-offset: var(--space-1);
+  }
+
+  /* Delete account dialog (Modern Web Guidance: dialog) */
+  dialog:modal {
+    max-width: var(--dialog-width);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: var(--color-backdrop);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  dialog h1 {
+    font-size: var(--text-xl);
+  }
+
+  .danger-button {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+  }
+
+  .danger-button:hover {
+    background: var(--color-danger-hover);
   }
 }
-/* Signed-out views */
-.auth-form {
-  max-width: 420px;
-}
 
-.field-hint {
-  margin: 0 0 5px;
-  font-size: 14px;
-  color: #555;
-}
+@layer utilities {
+  .hidden {
+    display: none;
+  }
 
-.password-field {
-  display: flex;
-  gap: 8px;
-}
-
-.password-field input {
-  flex: 1;
-}
-
-.show-password {
-  white-space: nowrap;
-}
-
-.show-password[aria-pressed="true"] {
-  background: #ddd;
-}
-
-/* Errors only after the user has interacted (see Modern Web Guidance: forms). */
-input:user-invalid {
-  border-color: #b3261e;
-}
-
-.form-error {
-  min-height: 1.2em;
-  margin: 10px 0 0;
-  color: #b3261e;
-}
-
-.form-status {
-  margin: 10px 0 0;
-  color: #1e6b34;
-}
-
-.form-status:empty {
-  display: none;
-}
-
-.auth-switch {
-  margin-top: 20px;
-  color: #555;
-}
-
-.text-button {
-  border: none;
-  background: none;
-  padding: 0;
-  color: inherit;
-  text-decoration: underline;
-}
-
-.text-button:hover {
-  background: none;
-}
-
-#verify-code {
-  font-family: ui-monospace, monospace;
-  font-size: 1.25rem;
-  letter-spacing: 0.35em;
-  max-width: 12ch;
-}
-
-:focus-visible {
-  outline: 3px solid #0b57d0;
-  outline-offset: 2px;
-}
-
-/* Header: title on the left, account on the right */
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.account {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding-top: 12px;
-}
-
-.account[hidden] {
-  display: none;
-}
-
-.account-email {
-  color: #555;
-  overflow-wrap: anywhere;
-}
-
-/* Hidden visually, still read by screen readers (Modern Web Guidance: accessibility). */
-.visually-hidden:where(:not(:focus-within, :active)) {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
-}
-
-/* Search row: field, tag, button on one line; wraps on narrow screens. */
-.notes-tools form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 15px;
-}
-
-.search-field {
-  flex: 1 1 16rem;
-}
-
-.tag-field {
-  flex: 0 1 12rem;
-}
-
-.notes-tools select {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #aaa;
-  font: inherit;
-  background: #fff;
-}
-
-/* Pagination */
-.pagination ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0;
-  margin: 20px 0;
-  list-style: none;
-}
-
-.page-link {
-  display: inline-block;
-  min-width: 2.5em;
-  padding: 6px 10px;
-  border: 1px solid #aaa;
-  color: #222;
-  text-align: center;
-  text-decoration: none;
-}
-
-.page-link[href]:hover {
-  background: #eee;
-}
-
-/* Current page: bold, thick dark border and underline, not color alone. */
-.page-link[aria-current="page"] {
-  font-weight: 700;
-  border: 2px solid #222;
-  text-decoration: underline;
-}
-
-.page-link[aria-disabled="true"] {
-  color: #767676;
-  border-style: dashed;
-  cursor: default;
-}
-
-.page-gap {
-  padding: 6px 4px;
-  color: #555;
-}
-
-#notes-heading:focus-visible {
-  outline-offset: 4px;
-}
-
-/* Delete account dialog (Modern Web Guidance: dialog) */
-dialog:modal {
-  max-width: 28rem;
-  padding: 20px 24px;
-  border: 1px solid #888;
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-dialog h1 {
-  font-size: 1.4rem;
-}
-
-.danger-button {
-  border-color: #b3261e;
-  background: #b3261e;
-  color: #fff;
-}
-
-.danger-button:hover {
-  background: #8c1d18;
+  /* Hidden visually, still read by screen readers (Modern Web Guidance: accessibility). */
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
 }
