@@ -310,22 +310,49 @@
     color: var(--color-text-muted);
   }
 
+  /* Show password: an icon button inside the right edge of the field */
   .password-field {
-    display: flex;
-    gap: var(--space-2);
+    position: relative;
   }
 
   .password-field input {
-    flex: 1;
+    padding-inline-end: var(--password-toggle-width);
+  }
+
+  /* Edge adds its own show password button. */
+  .password-field input::-ms-reveal {
+    display: none;
   }
 
   .show-password {
-    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--password-toggle-width);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
   }
 
-  .show-password[aria-pressed="true"] {
-    border-color: var(--color-text-muted);
-    background: var(--color-surface-hover);
+  .show-password:is(:hover, :active):not(:disabled) {
+    background: none;
+    color: var(--color-text);
+  }
+
+  .show-password::before {
+    content: "";
+    width: var(--icon-size);
+    height: var(--icon-size);
+    background-color: currentColor;
+    mask: var(--icon-eye) no-repeat center / contain;
+    forced-color-adjust: none; /* high contrast mode would hide the icon */
+  }
+
+  .show-password[aria-pressed="true"]::before {
+    mask-image: var(--icon-eye-off);
   }
 
   .form-error {

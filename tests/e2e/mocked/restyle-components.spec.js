@@ -45,12 +45,6 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(signUp).toHaveCSS('text-decoration-line', 'none');
 			await signUp.hover();
 			await expect(signUp).toHaveCSS('text-decoration-line', 'underline');
-			const show = page.locator('#sign-in-form .show-password');
-			await expect(show).toHaveCSS('background-color', await color('surface'));
-			await show.click();
-			await expect(show).toHaveCSS('background-color', await color('surface-hover'));
-			await page.mouse.move(0, 0);
-			await expect(show).toHaveCSS('border-top-color', await color('text-muted'));
 
 			await openDeleteDialog(page);
 			const dialog = page.getByRole('dialog');
@@ -262,4 +256,43 @@ test('forced colors keeps borders on cards, buttons, tags and the current page',
 		await expect(element, selector).toHaveCSS('border-top-style', 'solid');
 		await expect(element, selector).toHaveCSS('border-top-color', await system(color));
 	}
+});
+
+for (const width of [320, 390]) {
+	test(`the show password icon sits inside the field and leaves room to type at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 700 });
+		await openSignedOut(page);
+		const input = page.locator('#sign-in-password');
+		const toggle = page.locator('#sign-in-form').getByRole('button', { name: 'Show password' });
+		const [field, icon] = [await input.boundingBox(), await toggle.boundingBox()];
+		expect(icon.x).toBeGreaterThan(field.x);
+		expect(icon.x + icon.width).toBeLessThanOrEqual(field.x + field.width);
+		expect(icon.y).toBeGreaterThanOrEqual(field.y);
+		expect(icon.y + icon.height).toBeLessThanOrEqual(field.y + field.height);
+		expect(Math.min(icon.width, icon.height)).toBeGreaterThanOrEqual(40);
+
+		const space = await input.evaluate((el) => {
+			const style = getComputedStyle(el);
+			const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].map((name) => parseFloat(style[name]));
+			// Not clientWidth: Chromium leaves an input's padding out of it, other browsers don't.
+			return { text: el.offsetWidth - sides.reduce((sum, side) => sum + side, 0), end: parseFloat(style.paddingRight) };
+		});
+		expect(space.text).toBeGreaterThanOrEqual(160); // about 20 characters
+		expect(space.end).toBeGreaterThanOrEqual(icon.width); // text never runs under the icon
+	});
+}
+
+test('the show password icon changes when the password is visible', async ({ page }) => {
+	await openSignedOut(page);
+	const toggle = page.locator('#sign-in-form').getByRole('button', { name: 'Show password' });
+	const icon = () => toggle.evaluate((el) => getComputedStyle(el, '::before').maskImage);
+	const hidden = await icon();
+	expect(hidden).toContain('svg');
+	await toggle.click();
+	await expect(page.locator('#sign-in-password')).toHaveAttribute('type', 'text');
+	const shown = await icon();
+	expect(shown).toContain('svg');
+	expect(shown).not.toBe(hidden);
+	await toggle.click();
+	expect(await icon()).toBe(hidden);
 });
