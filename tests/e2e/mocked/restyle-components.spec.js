@@ -1,7 +1,7 @@
 // Restyle: each component uses the design tokens, in light and dark (API mocked).
 const { test, expect } = require('../fixtures');
 const { mockAuth } = require('./mock-api');
-const { VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast } = require('./restyle-helpers');
+const { LONG_USER, VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast } = require('./restyle-helpers');
 
 for (const colorScheme of ['light', 'dark']) {
 	test.describe(`${colorScheme} mode`, () => {
@@ -212,6 +212,28 @@ test('US-007: long words in a note wrap at 390px', async ({ page }) => {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 	const note = await page.locator('.note').first().evaluate((el) => [el.scrollWidth, el.clientWidth]);
 	expect(note[0]).toBe(note[1]);
+});
+
+test('US-005: a long email on the verify screen wraps at 390px', async ({ page, consoleErrors }) => {
+	consoleErrors.allow(/status of 403/);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openSignedOut(page);
+	await mockAuth(page, {
+		'sign-in/email': { status: 403, json: { code: 'EMAIL_NOT_VERIFIED' } },
+		'email-otp/send-verification-otp': { json: { success: true } }
+	});
+	const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+	const verify = page.getByRole('form', { name: 'Verify your email' });
+
+	// The email is shown in the hint, in the error after logging in unverified, and in the resend status.
+	await page.locator('#sign-in-email').fill(LONG_USER.email);
+	await page.locator('#sign-in-password').fill('long-enough-1');
+	await page.getByRole('button', { name: 'Log in' }).click();
+	await expect(verify.getByRole('alert')).toContainText(LONG_USER.email);
+	expect(await overflow()).toBe(0);
+	await verify.getByRole('button', { name: 'Resend code' }).click();
+	await expect(verify.getByRole('status')).toContainText(LONG_USER.email);
+	expect(await overflow()).toBe(0);
 });
 
 const MODES = { light: { colorScheme: 'light' }, dark: { colorScheme: 'dark' }, 'forced colors': { forcedColors: 'active' } };
