@@ -1,26 +1,31 @@
 // US-001 restyle: design tokens, light/dark foundation and cascade layers (API mocked).
 const { test, expect } = require('../fixtures');
-const { VIEWS, openSignedOut, openSignedIn } = require('./restyle-helpers');
+const { VIEWS, openSignedOut, openSignedIn, tokenColor, contrast } = require('./restyle-helpers');
 
 // --color-bg in public/tokens.css, as the browser reports it.
 const PAGE_BG = { light: 'rgb(247, 247, 245)', dark: 'rgb(25, 25, 25)' };
-// WCAG contrast of an element's text against its nearest opaque background.
-function textContrast(element) {
-	const parse = (color) => color.match(/[\d.]+/g).map(Number);
-	const luminance = (rgb) => rgb.slice(0, 3)
-		.map((value) => value / 255)
-		.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
-		.reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+// An element's text colour and its nearest opaque background.
+function textColors(element) {
+	const transparent = (color) => Number(color.match(/[\d.]+/g)[3]) === 0;
 	let node = element;
-	while (node.parentElement && parse(getComputedStyle(node).backgroundColor)[3] === 0) node = node.parentElement;
+	while (node.parentElement && transparent(getComputedStyle(node).backgroundColor)) node = node.parentElement;
 	const background = getComputedStyle(node).backgroundColor;
 	// Nothing opaque up to <html> means the browser's white default canvas.
-	const behind = parse(background)[3] === 0 ? 'rgb(255, 255, 255)' : background;
-	const [light, dark] = [getComputedStyle(element).color, behind]
-		.map((color) => luminance(parse(color)))
-		.sort((a, b) => b - a);
-	return (light + 0.05) / (dark + 0.05);
+	return [getComputedStyle(element).color, transparent(background) ? 'rgb(255, 255, 255)' : background];
 }
+
+test('every custom property the stylesheets use has a value', async ({ page }) => {
+	await openSignedOut(page);
+	const { used, unresolved } = await page.evaluate(async () => {
+		const sheets = await Promise.all([...document.styleSheets].map(async ({ href }) => (await fetch(href)).text()));
+		const css = sheets.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+		const used = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]))];
+		const root = getComputedStyle(document.documentElement);
+		return { used, unresolved: used.filter((name) => root.getPropertyValue(name).trim() === '') };
+	});
+	expect(used).toContain('--color-bg');
+	expect(unresolved).toEqual([]);
+});
 
 for (const colorScheme of ['light', 'dark']) {
 	test.describe(`${colorScheme} mode`, () => {
@@ -29,15 +34,7 @@ for (const colorScheme of ['light', 'dark']) {
 		test('the page background is --color-bg', async ({ page }) => {
 			await openSignedOut(page);
 			await expect(page.locator('body')).toHaveCSS('background-color', PAGE_BG[colorScheme]);
-			const token = await page.evaluate(() => {
-				const probe = document.createElement('div');
-				probe.style.backgroundColor = 'var(--color-bg)';
-				document.body.append(probe);
-				const color = getComputedStyle(probe).backgroundColor;
-				probe.remove();
-				return color;
-			});
-			expect(token).toBe(PAGE_BG[colorScheme]);
+			expect(await tokenColor(page, '--color-bg')).toBe(PAGE_BG[colorScheme]);
 		});
 
 		for (const [name, open] of Object.entries(VIEWS)) {
@@ -46,7 +43,7 @@ for (const colorScheme of ['light', 'dark']) {
 				const visible = page.locator('h1, h2, h3, p, label, span, button, input, textarea, select, .page-link').filter({ visible: true });
 				const tooFaint = [];
 				for (const element of await visible.all()) {
-					const ratio = await element.evaluate(textContrast);
+					const ratio = contrast(...await element.evaluate(textColors));
 					if (ratio < 4.5) tooFaint.push(`${await element.evaluate((el) => el.outerHTML.slice(0, 80))} ${ratio.toFixed(2)}`);
 				}
 				expect(tooFaint).toEqual([]);

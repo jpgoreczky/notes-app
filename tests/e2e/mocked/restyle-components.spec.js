@@ -1,7 +1,7 @@
 // Restyle: each component uses the design tokens, in light and dark (API mocked).
 const { test, expect } = require('../fixtures');
 const { mockAuth } = require('./mock-api');
-const { VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor } = require('./restyle-helpers');
+const { VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast } = require('./restyle-helpers');
 
 for (const colorScheme of ['light', 'dark']) {
 	test.describe(`${colorScheme} mode`, () => {
@@ -149,7 +149,7 @@ for (const colorScheme of ['light', 'dark']) {
 			await expect(other).toHaveCSS('background-color', await tokenColor(page, '--color-surface-hover'));
 		});
 
-		test('US-009: the dialog heading and backdrop use the tokens, with a margin at 390px', async ({ page }, testInfo) => {
+		test('US-009: the dialog heading and backdrop use the tokens, with a margin at 390px', async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await openDeleteDialog(page);
 			const dialog = page.getByRole('dialog');
@@ -161,14 +161,10 @@ for (const colorScheme of ['light', 'dark']) {
 			expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
 			const backdrop = await dialog.evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor);
 			expect(backdrop).toBe(await tokenColor(page, '--color-backdrop'));
-			await page.screenshot({ path: testInfo.outputPath(`dialog-${colorScheme}.png`) });
 		});
 
 		test('US-010: colour pairs meet WCAG AA', async ({ page }) => {
 			await openSignedOut(page);
-			const luminance = (color) => color.match(/[\d.]+/g).slice(0, 3).map((value) => value / 255)
-				.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
-				.reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
 			const pairs = [
 				...['text', 'text-muted', 'accent', 'danger', 'success'].flatMap((name) => [[name, 'bg', 4.5], [name, 'surface', 4.5]]),
 				['text', 'surface-hover', 4.5], ['text', 'surface-active', 4.5], ['text-muted', 'surface-hover', 4.5],
@@ -179,8 +175,7 @@ for (const colorScheme of ['light', 'dark']) {
 			];
 			const failing = [];
 			for (const [front, back, minimum] of pairs) {
-				const [a, b] = [luminance(await tokenColor(page, `--color-${front}`)), luminance(await tokenColor(page, `--color-${back}`))];
-				const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+				const ratio = contrast(await tokenColor(page, `--color-${front}`), await tokenColor(page, `--color-${back}`));
 				if (ratio < minimum) failing.push(`${front} on ${back}: ${ratio.toFixed(2)}`);
 			}
 			expect(failing).toEqual([]);
@@ -222,10 +217,9 @@ test('US-007: long words in a note wrap at 390px', async ({ page }) => {
 const MODES = { light: { colorScheme: 'light' }, dark: { colorScheme: 'dark' }, 'forced colors': { forcedColors: 'active' } };
 for (const [mode, options] of Object.entries(MODES)) {
 	for (const [name, open] of Object.entries(VIEWS)) {
-		test(`US-010: full-page screenshot, ${name}, ${mode}`, async ({ page }, testInfo) => {
+		test(`US-010: full-page screenshot, ${name}, ${mode}`, async ({ page }) => {
 			await page.emulateMedia(options);
 			await open(page);
-			await page.screenshot({ path: testInfo.outputPath('full-page.png'), fullPage: true });
 		});
 	}
 }

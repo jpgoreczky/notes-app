@@ -49,4 +49,13 @@ function tokenColor(page, token) {
 	}, token);
 }
 
-module.exports = { LONG_USER, NOTE, VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor };
+// WCAG contrast ratio of two opaque colours, as the browser reports them.
+function contrast(first, second) {
+	const luminance = (color) => color.match(/[\d.]+/g).slice(0, 3).map((value) => value / 255)
+		.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+		.reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+	const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+	return (light + 0.05) / (dark + 0.05);
+}
+
+module.exports = { LONG_USER, NOTE, VIEWS, openSignedOut, openSignedIn, openDeleteDialog, tokenColor, contrast };
